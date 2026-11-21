@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+
+{% block title %}Vendedores{% endblock %}
+{% block page_title %}Vendedores{% endblock %}
+{% block page_subtitle %}Guarda tus asesores comerciales para reutilizarlos en cada cotización.{% endblock %}
+
+{% block actions %}
+  <a class="btn btn-primary" href="{{ url_for('sellers.new') }}">{{ icon('plus', 17) }} Nuevo vendedor</a>
+{% endblock %}
+
+{% block content %}
+  <section class="card">
+    <div class="list-toolbar">
+      <form class="filters" method="get" action="{{ url_for('sellers.index') }}">
+        <div class="search-field">
+          {{ icon('search', 17) }}
+          <input type="search" name="q" value="{{ query }}" placeholder="Buscar por nombre, cargo, correo o teléfono…">
+        </div>
+        <button class="btn btn-ghost btn-small" type="submit">Buscar</button>
+        {% if query %}
+          <a class="btn btn-link btn-small" href="{{ url_for('sellers.index') }}">Limpiar</a>
+        {% endif %}
+      </form>
+      <span class="list-count">{{ sellers|length }} vendedor{{ '' if sellers|length == 1 else 'es' }}</span>
+    </div>
+
+    {% if sellers %}
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Vendedor</th>
+              <th>Cargo</th>
+              <th>Correo</th>
+              <th>Teléfono</th>
+              <th class="right">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for seller in sellers %}
+              <tr>
+                <td><span class="cell-strong">{{ seller.name }}</span></td>
+                <td>{{ seller.role or '—' }}</td>
+                <td>{{ seller.email or '—' }}</td>
+                <td>{{ seller.phone or '—' }}</td>
+                <td>
+                  <div class="row-actions">
+                    <a class="btn-icon" href="{{ url_for('quotes.new', vendedor=seller.id) }}" title="Crear cotización con este vendedor">{{ icon('file', 16) }}</a>
+                    <a class="btn-icon" href="{{ url_for('sellers.edit', seller_id=seller.id) }}" title="Editar">{{ icon('pencil', 15) }}</a>
+                    <form method="post" action="{{ url_for('sellers.delete', seller_id=seller.id) }}" data-confirm="¿Eliminar el vendedor {{ seller.name }}? Las cotizaciones existentes conservarán sus datos.">
+                      <button class="btn-icon btn-icon-danger" type="submit" title="Eliminar">{{ icon('trash', 15) }}</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <span class="empty-icon">{{ icon('briefcase', 26) }}</span>
+        <h4>{{ 'Sin resultados' if query else 'Aún no tienes vendedores guardados' }}</h4>
+        <p>{{ 'Prueba con otro término de búsqueda.' if query else 'Registra a tus asesores una vez y selecciónalos al crear cada cotización.' }}</p>
+        {% if query %}
+          <a class="btn btn-ghost" href="{{ url_for('sellers.index') }}">Limpiar búsqueda</a>
+        {% else %}
+          <a class="btn btn-primary" href="{{ url_for('sellers.new') }}">{{ icon('plus', 16) }} Nuevo vendedor</a>
+        {% endif %}
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}

@@ -1,0 +1,268 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+
+{% block title %}Configuración{% endblock %}
+{% block page_title %}Configuración y marca{% endblock %}
+{% block page_subtitle %}Datos de la empresa, logo, marca de agua y textos por defecto.{% endblock %}
+
+{% block actions %}
+  <button class="btn btn-primary" type="submit" form="settings-form">{{ icon('check', 16) }} Guardar cambios</button>
+{% endblock %}
+
+{% block content %}
+  <form id="settings-form" method="post" action="{{ url_for('settings.save') }}" enctype="multipart/form-data" class="settings-layout">
+    <div class="settings-main">
+
+      <section class="card form-card">
+        <div class="section-head">
+          <span class="section-badge">01</span>
+          <div>
+            <h3>Datos de la empresa</h3>
+            <p>Aparecerán en el encabezado y pie de cada cotización.</p>
+          </div>
+        </div>
+        <div class="form-grid cols-3">
+          <div class="field span-2">
+            <label for="name">Nombre o razón social</label>
+            <input type="text" id="name" name="name" value="{{ company.name }}" required>
+          </div>
+          <div class="field">
+            <label for="nit">NIT / identificación fiscal</label>
+            <input type="text" id="nit" name="nit" value="{{ company.nit }}">
+          </div>
+          <div class="field span-2">
+            <label for="address">Dirección</label>
+            <input type="text" id="address" name="address" value="{{ company.address }}">
+          </div>
+          <div class="field">
+            <label for="city">Ciudad / país</label>
+            <input type="text" id="city" name="city" value="{{ company.city }}">
+          </div>
+          <div class="field">
+            <label for="phone">Teléfono</label>
+            <input type="text" id="phone" name="phone" value="{{ company.phone }}">
+          </div>
+          <div class="field">
+            <label for="email">Correo</label>
+            <input type="email" id="email" name="email" value="{{ company.email }}">
+          </div>
+          <div class="field">
+            <label for="website">Sitio web</label>
+            <input type="text" id="website" name="website" value="{{ company.website }}">
+          </div>
+        </div>
+      </section>
+
+      <section class="card form-card">
+        <div class="section-head">
+          <span class="section-badge">02</span>
+          <div>
+            <h3>Identidad visual</h3>
+            <p>Logo, marca de agua y colores corporativos del documento.</p>
+          </div>
+        </div>
+
+        <div class="branding-grid">
+          <div class="upload-panel">
+            <h4>Logo de la empresa</h4>
+            <label class="upload-tile upload-tile-wide js-preview-tile">
+              <input type="file" name="logo" accept="image/png,image/jpeg,image/webp" class="js-file-preview" data-preview="#logo-preview">
+              {% if company.logo_path %}
+                <img id="logo-preview" src="{{ url_for('static', filename='uploads/' ~ company.logo_path) }}" alt="Logo actual">
+              {% else %}
+                <img id="logo-preview" alt="Vista previa del logo" hidden>
+              {% endif %}
+              <span class="upload-placeholder">{{ icon('image', 22) }}<small>Subir logo (PNG, JPG o WEBP)</small></span>
+            </label>
+            {% if company.logo_path %}
+              <label class="check check-tiny"><input type="checkbox" name="remove_logo"> Quitar logo actual</label>
+            {% endif %}
+            <div class="field mt-1">
+              <label for="logo-width">Ancho del logo en el documento (mm)</label>
+              <input type="number" id="logo-width" name="logo_width_mm" min="15" max="80" step="1" value="{{ company.logo_width_mm|round|int }}">
+              <small class="hint">Recomendado: 30 a 45 mm. Se conserva la proporción.</small>
+            </div>
+          </div>
+
+          <div class="upload-panel">
+            <h4>Marca de agua</h4>
+            <label class="upload-tile upload-tile-wide js-preview-tile">
+              <input type="file" name="watermark" accept="image/png,image/jpeg,image/webp" class="js-file-preview" data-preview="#watermark-preview">
+              {% if company.watermark_path %}
+                <img id="watermark-preview" src="{{ url_for('static', filename='uploads/' ~ company.watermark_path) }}" alt="Marca de agua actual">
+              {% else %}
+                <img id="watermark-preview" alt="Vista previa de la marca de agua" hidden>
+              {% endif %}
+              <span class="upload-placeholder">{{ icon('image', 22) }}<small>Subir marca de agua (ideal PNG transparente)</small></span>
+            </label>
+            {% if company.watermark_path %}
+              <label class="check check-tiny"><input type="checkbox" name="remove_watermark"> Quitar imagen y usar el nombre de la empresa</label>
+            {% else %}
+              <p class="hint">Sin imagen se usa el nombre de la empresa como marca de agua.</p>
+            {% endif %}
+            <div class="form-grid cols-3 mt-1">
+              <div class="field">
+                <label for="wm-width">Ancho (mm)</label>
+                <input type="number" id="wm-width" name="watermark_width_mm" min="25" max="190" step="1" value="{{ company.watermark_width_mm|round|int }}">
+              </div>
+              <div class="field">
+                <label for="wm-opacity">Opacidad (%)</label>
+                <input type="number" id="wm-opacity" name="watermark_opacity" min="2" max="50" step="1" value="{{ (company.watermark_opacity * 100)|round|int }}">
+              </div>
+              <div class="field">
+                <label for="wm-rotation">Inclinación</label>
+                <select id="wm-rotation" name="watermark_rotation">
+                  {% for angle in [0, 30, 45] %}
+                    <option value="{{ angle }}" {{ 'selected' if company.watermark_rotation == angle }}>{{ angle }}°</option>
+                  {% endfor %}
+                </select>
+              </div>
+            </div>
+            <small class="hint">Medidas sobre la hoja A4 (210 × 297 mm). Opacidad sugerida: 6 a 12 %.</small>
+          </div>
+        </div>
+
+        <div class="form-grid cols-2 mt-2">
+          <div class="field">
+            <label for="primary-color">Color principal</label>
+            <div class="color-field">
+              <input type="color" id="primary-color" name="primary_color" value="{{ company.primary_color }}">
+              <span>{{ company.primary_color }}</span>
+            </div>
+            <small class="hint">Encabezados, títulos y barra de totales.</small>
+          </div>
+          <div class="field">
+            <label for="accent-color">Color de acento</label>
+            <div class="color-field">
+              <input type="color" id="accent-color" name="accent_color" value="{{ company.accent_color }}">
+              <span>{{ company.accent_color }}</span>
+            </div>
+            <small class="hint">Detalles, líneas y botones de énfasis.</small>
+          </div>
+        </div>
+      </section>
+
+      <section class="card form-card">
+        <div class="section-head">
+          <span class="section-badge">03</span>
+          <div>
+            <h3>Valores por defecto</h3>
+            <p>Se aplican a las nuevas cotizaciones; cada documento puede ajustarlos.</p>
+          </div>
+        </div>
+        <div class="form-grid cols-4">
+          <div class="field">
+            <label for="prefix">Prefijo del consecutivo</label>
+            <input type="text" id="prefix" name="quote_prefix" value="{{ company.quote_prefix }}" maxlength="10">
+            <small class="hint">Ej. COT</small>
+          </div>
+          <div class="field">
+            <label for="default-iva">IVA por defecto (%)</label>
+            <input type="number" id="default-iva" name="default_iva" min="0" max="100" step="0.01" value="{{ '%g'|format(company.default_iva) }}">
+            <small class="hint">Estándar en Colombia: 19 %.</small>
+          </div>
+          <div class="field">
+            <label for="default-currency">Moneda</label>
+            <select id="default-currency" name="currency">
+              {% for code, meta in currencies.items() %}
+                <option value="{{ code }}" {{ 'selected' if company.currency == code }}>{{ code }} — {{ meta.label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label for="validity">Validez (días)</label>
+            <input type="number" id="validity" name="default_validity_days" min="1" max="365" value="{{ company.default_validity_days }}">
+          </div>
+        </div>
+      </section>
+
+      <section class="card form-card">
+        <div class="section-head">
+          <span class="section-badge">04</span>
+          <div>
+            <h3>Textos por defecto</h3>
+            <p>Bienvenida, condiciones y nota legal del documento.</p>
+          </div>
+          <button type="button" class="btn btn-ghost btn-small" id="restore-defaults" data-defaults='{{ defaults|tojson }}'>Restaurar sugeridos</button>
+        </div>
+        <div class="form-grid cols-2">
+          <div class="field span-2">
+            <label for="welcome-text">Mensaje de bienvenida</label>
+            <textarea id="welcome-text" name="welcome_text" rows="3" placeholder="Texto introductorio que aparece antes del cuadro de productos y servicios.">{{ company.welcome_text }}</textarea>
+            <small class="hint">Déjalo vacío para omitir el bloque de bienvenida en el documento.</small>
+          </div>
+          <div class="field">
+            <label for="default-payment">Forma de pago (opcional)</label>
+            <input type="text" id="default-payment" name="default_payment_terms" value="{{ company.default_payment_terms }}" placeholder="Déjalo vacío para no mostrarla">
+            <small class="hint">Si está vacío, la fila no aparece en la cotización.</small>
+          </div>
+          <div class="field">
+            <label for="default-delivery">Tiempo de entrega</label>
+            <input type="text" id="default-delivery" name="default_delivery_time" value="{{ company.default_delivery_time }}">
+          </div>
+          <div class="field span-2">
+            <label for="default-terms">Términos y condiciones</label>
+            <textarea id="default-terms" name="default_terms" rows="7">{{ company.default_terms }}</textarea>
+            <small class="hint">Una condición por línea. Evita compromisos de precio o plazo no confirmados.</small>
+          </div>
+          <div class="field span-2">
+            <label for="footer-note">Nota del pie de página</label>
+            <textarea id="footer-note" name="footer_note" rows="2">{{ company.footer_note }}</textarea>
+          </div>
+        </div>
+      </section>
+
+      <div class="form-actions">
+        <a class="btn btn-ghost" href="{{ url_for('main.dashboard') }}">Cancelar</a>
+        <button class="btn btn-primary" type="submit">{{ icon('check', 16) }} Guardar configuración</button>
+      </div>
+    </div>
+
+    <aside class="settings-side">
+      <section class="card sticky-preview">
+        <div class="card-head compact">
+          <h3>Vista previa de marca</h3>
+        </div>
+        <div class="mini-doc">
+          {% if watermark_url %}
+            <img class="mini-watermark" src="{{ watermark_url }}" alt="" style="width: {{ [company.watermark_width_mm, 82]|min }}mm">
+          {% endif %}
+          <div class="mini-doc-head">
+            {% if company.logo_path %}
+              <img src="{{ url_for('static', filename='uploads/' ~ company.logo_path) }}" alt="" class="mini-logo" style="max-width: {{ [company.logo_width_mm, 42]|min }}mm">
+            {% else %}
+              <span class="mini-monogram">{{ company_initials }}</span>
+            {% endif %}
+            <div class="mini-company">
+              <strong>{{ company.name }}</strong>
+              <span>{{ company.nit }}</span>
+            </div>
+          </div>
+          <div class="mini-rule" style="background: {{ company.primary_color }}"></div>
+          <div class="mini-title" style="color: {{ company.primary_color }}">COTIZACIÓN</div>
+          <div class="mini-lines">
+            <span style="width: 92%"></span>
+            <span style="width: 74%"></span>
+            <span style="width: 84%"></span>
+          </div>
+          <div class="mini-table">
+            <span></span><span></span><span></span>
+            <span></span><span></span><span></span>
+          </div>
+          <div class="mini-total" style="background: {{ company.primary_color }}"></div>
+        </div>
+
+        <div class="palette">
+          <span class="swatch" style="background: {{ company.primary_color }}"></span>
+          <span class="swatch" style="background: {{ company.accent_color }}"></span>
+          <div>
+            <strong>{{ company.primary_color }} · {{ company.accent_color }}</strong>
+            <small>Colores actuales</small>
+          </div>
+        </div>
+
+        <p class="hint mt-2">La marca de agua se genera con la opacidad e inclinación configuradas y se aplica igual en PDF y Word.</p>
+      </section>
+    </aside>
+  </form>
+{% endblock %}

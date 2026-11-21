@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ company.name }}{% endblock %} · Cotizador</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}">
+</head>
+<body>
+{% from "_macros.html" import icon %}
+<div class="app">
+  <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="{{ url_for('main.dashboard') }}">
+      <span class="brand-logo">
+        {% if company.logo_path %}
+          <img src="{{ url_for('static', filename='uploads/' ~ company.logo_path) }}" alt="Logo de {{ company.name }}">
+        {% else %}
+          <span class="brand-monogram">{{ company_initials }}</span>
+        {% endif %}
+      </span>
+      <span class="brand-text">
+        <strong>{{ company.name }}</strong>
+        <small>Cotizador comercial</small>
+      </span>
+    </a>
+
+    <nav class="nav">
+      <span class="nav-label">Principal</span>
+      <a class="nav-item {{ 'active' if request.endpoint == 'main.dashboard' }}" href="{{ url_for('main.dashboard') }}">
+        {{ icon('panel') }} <span>Panel</span>
+      </a>
+      <a class="nav-item {{ 'active' if request.endpoint == 'quotes.index' }}" href="{{ url_for('quotes.index') }}">
+        {{ icon('file') }} <span>Cotizaciones</span>
+      </a>
+      <a class="nav-item {{ 'active' if request.endpoint in ['quotes.new', 'quotes.edit'] }}" href="{{ url_for('quotes.new') }}">
+        {{ icon('plus') }} <span>Nueva cotización</span>
+      </a>
+      <a class="nav-item {{ 'active' if request.endpoint and request.endpoint.startswith('clients.') }}" href="{{ url_for('clients.index') }}">
+        {{ icon('users') }} <span>Clientes</span>
+      </a>
+      <a class="nav-item {{ 'active' if request.endpoint and request.endpoint.startswith('sellers.') }}" href="{{ url_for('sellers.index') }}">
+        {{ icon('briefcase') }} <span>Vendedores</span>
+      </a>
+
+      <span class="nav-label nav-label-spaced">Empresa</span>
+      <a class="nav-item {{ 'active' if request.endpoint and request.endpoint.startswith('settings.') }}" href="{{ url_for('settings.index') }}">
+        {{ icon('settings') }} <span>Configuración y marca</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="sidebar-note">
+        <span class="sidebar-note-dot"></span>
+        <div>
+          <strong>IVA sugerido {{ company.default_iva|porcentaje }}</strong>
+          <small>Editable por cotización e ítem</small>
+        </div>
+      </div>
+      <p class="version">Cotizador · v1.0</p>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="menu-toggle" id="menu-toggle" type="button" aria-label="Abrir menú">
+        <span></span><span></span><span></span>
+      </button>
+      <div class="topbar-titles">
+        <h1>{% block page_title %}Panel{% endblock %}</h1>
+        <p>{% block page_subtitle %}{% endblock %}</p>
+      </div>
+      <div class="topbar-actions">{% block actions %}{% endblock %}</div>
+    </header>
+
+    <main class="content">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-stack">
+            {% for category, message in messages %}
+              <div class="flash flash-{{ category if category in ['success','error','warning','info'] else 'info' }}">
+                <span class="flash-icon">
+                  {% if category == 'success' %}{{ icon('check', 16) }}{% elif category == 'error' %}{{ icon('alert', 16) }}{% elif category == 'warning' %}{{ icon('alert', 16) }}{% else %}{{ icon('file', 16) }}{% endif %}
+                </span>
+                <p>{{ message }}</p>
+                <button type="button" class="flash-close" aria-label="Cerrar">&times;</button>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

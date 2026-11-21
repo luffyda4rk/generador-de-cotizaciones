@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+
+{% block title %}Error {{ code }}{% endblock %}
+{% block page_title %}Algo no salió como esperábamos{% endblock %}
+{% block page_subtitle %}Error {{ code }}{% endblock %}
+
+{% block content %}
+  <section class="card error-card">
+    <span class="error-code">{{ code }}</span>
+    <h2>{{ message }}</h2>
+    <p>Revisa la dirección o vuelve al panel para continuar trabajando.</p>
+    <div class="error-actions">
+      <a class="btn btn-primary" href="{{ url_for('main.dashboard') }}">{{ icon('arrow-left', 16) }} Volver al panel</a>
+      <a class="btn btn-ghost" href="{{ url_for('quotes.index') }}">Ver cotizaciones</a>
+    </div>
+  </section>
+{% endblock %}

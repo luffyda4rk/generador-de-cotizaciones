@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+
+{% block title %}Clientes{% endblock %}
+{% block page_title %}Clientes{% endblock %}
+{% block page_subtitle %}Directorio de clientes para reutilizar sus datos en las cotizaciones.{% endblock %}
+
+{% block actions %}
+  <a class="btn btn-primary" href="{{ url_for('clients.new') }}">{{ icon('plus', 17) }} Nuevo cliente</a>
+{% endblock %}
+
+{% block content %}
+  <section class="card">
+    <div class="list-toolbar">
+      <form class="filters" method="get" action="{{ url_for('clients.index') }}">
+        <div class="search-field">
+          {{ icon('search', 17) }}
+          <input type="search" name="q" value="{{ query }}" placeholder="Buscar por nombre, documento o correo…">
+        </div>
+        <button class="btn btn-ghost btn-small" type="submit">Buscar</button>
+        {% if query %}
+          <a class="btn btn-link btn-small" href="{{ url_for('clients.index') }}">Limpiar</a>
+        {% endif %}
+      </form>
+      <span class="list-count">{{ clients|length }} cliente{{ '' if clients|length == 1 else 's' }}</span>
+    </div>
+
+    {% if clients %}
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Cliente</th>
+              <th>Documento</th>
+              <th>Contacto</th>
+              <th>Correo / teléfono</th>
+              <th>Ciudad</th>
+              <th class="right">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in clients %}
+              <tr>
+                <td>
+                  <span class="cell-strong">{{ c.name }}</span>
+                  <small class="cell-muted">{{ c.client_type == 'natural' and 'Persona natural' or 'Persona jurídica' }}</small>
+                  {% if c.contact %}<small class="cell-muted">{{ c.contact }}</small>{% endif %}
+                </td>
+                <td>{{ c.doc_type }} {{ c.doc_number }}</td>
+                <td>{{ c.address or '—' }}</td>
+                <td>
+                  {% if c.email %}<span class="cell-strong">{{ c.email }}</span>{% endif %}
+                  {% if c.phone %}<small class="cell-muted">{{ c.phone }}</small>{% endif %}
+                  {% if not c.email and not c.phone %}—{% endif %}
+                </td>
+                <td>{{ c.city or '—' }}</td>
+                <td>
+                  <div class="row-actions">
+                    <a class="btn-icon" href="{{ url_for('quotes.new', cliente=c.id) }}" title="Cotizar a este cliente">{{ icon('file', 16) }}</a>
+                    <a class="btn-icon" href="{{ url_for('clients.edit', client_id=c.id) }}" title="Editar">{{ icon('pencil', 15) }}</a>
+                    <form method="post" action="{{ url_for('clients.delete', client_id=c.id) }}" data-confirm="¿Eliminar el cliente {{ c.name }}? Las cotizaciones existentes conservarán sus datos.">
+                      <button class="btn-icon btn-icon-danger" type="submit" title="Eliminar">{{ icon('trash', 15) }}</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <span class="empty-icon">{{ icon('users', 26) }}</span>
+        <h4>{{ 'Sin resultados' if query else 'Tu directorio está vacío' }}</h4>
+        <p>{{ 'Prueba con otro término de búsqueda.' if query else 'Guarda tus clientes para diligenciar las cotizaciones más rápido.' }}</p>
+        {% if query %}
+          <a class="btn btn-ghost" href="{{ url_for('clients.index') }}">Limpiar búsqueda</a>
+        {% else %}
+          <a class="btn btn-primary" href="{{ url_for('clients.new') }}">{{ icon('plus', 16) }} Nuevo cliente</a>
+        {% endif %}
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}

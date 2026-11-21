@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+
+{% block title %}Panel{% endblock %}
+{% block page_title %}Panel de control{% endblock %}
+{% block page_subtitle %}Resumen de tu actividad comercial y documentos recientes.{% endblock %}
+
+{% block actions %}
+  <a class="btn btn-primary" href="{{ url_for('quotes.new') }}">{{ icon('plus', 17) }} Nueva cotización</a>
+{% endblock %}
+
+{% block content %}
+  <section class="hero">
+    <div class="hero-copy">
+      <span class="eyebrow">Cotizador profesional</span>
+      <h2>Cotizaciones claras,<br>imagen impecable.</h2>
+      <p>Crea propuestas comerciales con IVA, descuentos, logo y marca de agua; expórtalas a PDF o Word en segundos.</p>
+      <div class="hero-actions">
+        <a class="btn btn-accent" href="{{ url_for('quotes.new') }}">{{ icon('file', 17) }} Crear cotización</a>
+        <a class="btn btn-ghost-light" href="{{ url_for('quotes.index') }}">Ver historial</a>
+      </div>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <div class="hero-sheet">
+        <div class="hero-sheet-head">
+          <span></span>
+          <div><i></i><i></i></div>
+        </div>
+        <div class="hero-sheet-line w-60"></div>
+        <div class="hero-sheet-line w-90"></div>
+        <div class="hero-sheet-table">
+          <span></span><span></span><span></span>
+          <span></span><span></span><span></span>
+        </div>
+        <div class="hero-sheet-total"></div>
+      </div>
+      <span class="hero-stamp">{{ company_initials }}</span>
+    </div>
+  </section>
+
+  {% if not company.logo_path or 'miempresa' in company.email %}
+    <div class="setup-banner">
+      <div class="setup-icon">{{ icon('settings', 20) }}</div>
+      <div>
+        <strong>Personaliza tu empresa</strong>
+        <p>Agrega tu logo, datos fiscales y marca de agua para que las cotizaciones lleven tu identidad.</p>
+      </div>
+      <a class="btn btn-ghost btn-small" href="{{ url_for('settings.index') }}">Configurar</a>
+    </div>
+  {% endif %}
+
+  <section class="stats-grid">
+    <article class="stat-card">
+      <span class="stat-icon">{{ icon('file', 20) }}</span>
+      <div>
+        <span class="stat-label">Cotizaciones</span>
+        <strong>{{ stats.total_quotes }}</strong>
+        <small>documentos registrados</small>
+      </div>
+    </article>
+    <article class="stat-card">
+      <span class="stat-icon">{{ icon('wallet', 20) }}</span>
+      <div>
+        <span class="stat-label">En proceso</span>
+        <strong class="stat-money">{{ stats.pipeline|money(company.currency) }}</strong>
+        <small>borradores y enviadas</small>
+      </div>
+    </article>
+    <article class="stat-card">
+      <span class="stat-icon">{{ icon('trend', 20) }}</span>
+      <div>
+        <span class="stat-label">Este mes</span>
+        <strong class="stat-money">{{ stats.month_total|money(company.currency) }}</strong>
+        <small>valor cotizado</small>
+      </div>
+    </article>
+    <article class="stat-card">
+      <span class="stat-icon">{{ icon('users', 20) }}</span>
+      <div>
+        <span class="stat-label">Clientes</span>
+        <strong>{{ stats.total_clients }}</strong>
+        <small>{{ stats.approved }} cotizaciones aprobadas</small>
+      </div>
+    </article>
+  </section>
+
+  <div class="dashboard-grid">
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h3>Cotizaciones recientes</h3>
+          <p>Últimos documentos creados o actualizados.</p>
+        </div>
+        <a class="link-arrow" href="{{ url_for('quotes.index') }}">Ver todas →</a>
+      </div>
+
+      {% if recent %}
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Número</th>
+                <th>Cliente</th>
+                <th>Fecha</th>
+                <th class="right">Total</th>
+                <th>Estado</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for q in recent %}
+                <tr>
+                  <td><a class="cell-link" href="{{ url_for('quotes.preview', quote_id=q.id) }}">{{ q.number }}</a></td>
+                  <td>
+                    <span class="cell-strong">{{ q.client_name }}</span>
+                    {% if q.location %}<small class="cell-muted">{{ q.location }}</small>{% endif %}
+                  </td>
+                  <td>{{ q.issue_date|fecha }}</td>
+                  <td class="right cell-strong">{{ q.total|money(q.currency) }}</td>
+                  <td><span class="badge badge-{{ q.status }}">{{ statuses.get(q.status, q.status) }}</span></td>
+                  <td class="right">
+                    <a class="btn-icon" href="{{ url_for('quotes.preview', quote_id=q.id) }}" title="Ver cotización">{{ icon('eye', 16) }}</a>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <span class="empty-icon">{{ icon('file', 26) }}</span>
+          <h4>Aún no hay cotizaciones</h4>
+          <p>Crea tu primera propuesta y descárgala en PDF o Word.</p>
+          <a class="btn btn-primary" href="{{ url_for('quotes.new') }}">{{ icon('plus', 16) }} Nueva cotización</a>
+        </div>
+      {% endif %}
+    </section>
+
+    <aside class="dashboard-aside">
+      <section class="card brand-card">
+        <div class="card-head compact">
+          <h3>Tu marca</h3>
+          <a class="btn-icon" href="{{ url_for('settings.index') }}" title="Editar marca">{{ icon('pencil', 15) }}</a>
+        </div>
+        <div class="brand-preview">
+          {% if company.logo_path %}
+            <img src="{{ url_for('static', filename='uploads/' ~ company.logo_path) }}" alt="Logo {{ company.name }}">
+          {% else %}
+            <span class="brand-preview-monogram">{{ company_initials }}</span>
+          {% endif %}
+        </div>
+        <strong class="brand-name">{{ company.name }}</strong>
+        <p class="brand-meta">{{ company.nit }}</p>
+        <div class="swatches">
+          <span class="swatch" style="background: {{ company.primary_color }}" title="{{ company.primary_color }}"></span>
+          <span class="swatch" style="background: {{ company.accent_color }}" title="{{ company.accent_color }}"></span>
+          <span class="swatch-caption">Colores corporativos</span>
+        </div>
+      </section>
+
+      <section class="card quick-card">
+        <h3>Atajos</h3>
+        <a class="quick-link" href="{{ url_for('quotes.new') }}">{{ icon('plus', 17) }} Nueva cotización</a>
+        <a class="quick-link" href="{{ url_for('clients.new') }}">{{ icon('users', 17) }} Registrar cliente</a>
+        <a class="quick-link" href="{{ url_for('sellers.new') }}">{{ icon('briefcase', 17) }} Registrar vendedor</a>
+        <a class="quick-link" href="{{ url_for('settings.index') }}">{{ icon('settings', 17) }} Ajustar marca y logo</a>
+      </section>
+    </aside>
+  </div>
+{% endblock %}

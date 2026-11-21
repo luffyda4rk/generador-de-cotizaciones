@@ -1,0 +1,340 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+
+{% block title %}{{ 'Editar' if not is_new else 'Nueva' }} cotización{% endblock %}
+{% block page_title %}{{ 'Editar cotización' if not is_new else 'Nueva cotización' }}{% endblock %}
+{% block page_subtitle %}Completa los datos, agrega los ítems y descarga el documento en PDF o Word.{% endblock %}
+
+{% block actions %}
+  <a class="btn btn-ghost" href="{{ url_for('quotes.index') }}">Cancelar</a>
+  {% if not is_new %}
+    <form method="post" action="{{ url_for('quotes.delete', quote_id=quote.id) }}" data-confirm="¿Eliminar la cotización {{ quote.number }}? Esta acción no se puede deshacer.">
+      <button class="btn btn-danger-ghost" type="submit">{{ icon('trash', 16) }} Eliminar</button>
+    </form>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+{% set form_action = url_for('quotes.save', quote_id=quote.id) if not is_new else url_for('quotes.save') %}
+<form id="quote-form" class="quote-layout" method="post" action="{{ form_action }}" enctype="multipart/form-data"
+      data-currency="{{ quote.currency }}" data-default-iva="{{ quote.iva_rate }}" data-today="{{ today_iso }}"
+      data-uploads="{{ url_for('static', filename='uploads/') }}">
+  <div class="quote-main">
+
+    <section class="card form-card">
+      <div class="section-head">
+        <span class="section-badge">01</span>
+        <div>
+          <h3>Datos de la cotización</h3>
+          <p>Consecutivo, fechas, moneda y ubicación del documento.</p>
+        </div>
+      </div>
+
+      <div class="form-grid cols-3">
+        <div class="field">
+          <label for="number">Número de cotización</label>
+          <input type="text" id="number" name="number" value="{{ quote.number }}" maxlength="40">
+          <small class="hint">Se sugiere el siguiente consecutivo; puedes editarlo.</small>
+        </div>
+        <div class="field">
+          <label for="status">Estado</label>
+          <select id="status" name="status">
+            {% for key, label in statuses.items() %}
+              <option value="{{ key }}" {{ 'selected' if quote.status == key }}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="currency">Moneda</label>
+          <select id="currency" name="currency" class="js-currency">
+            {% for code, meta in currencies.items() %}
+              <option value="{{ code }}" {{ 'selected' if quote.currency == code }}>{{ code }} — {{ meta.label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="issue-date">Fecha de emisión</label>
+          <input type="date" id="issue-date" name="issue_date" value="{{ quote.issue_date }}">
+          <label class="check check-tiny mt-1">
+            <input type="checkbox" id="use-today" name="use_today" {{ 'checked' if quote.use_today }}>
+            Usar la fecha actual
+          </label>
+        </div>
+        <div class="field">
+          <label for="valid-until">Válida hasta</label>
+          <input type="date" id="valid-until" name="valid_until" value="{{ quote.valid_until }}">
+          <small class="hint">La fecha de validez debe ser igual o posterior a la emisión.</small>
+        </div>
+        <div class="field">
+          <label for="location">Ubicación</label>
+          <input type="text" id="location" name="location" value="{{ quote.location }}" placeholder="Ciudad o sede de la propuesta">
+        </div>
+      </div>
+    </section>
+
+    <section class="card form-card">
+      <div class="section-head">
+        <span class="section-badge">02</span>
+        <div>
+          <h3>Cliente</h3>
+          <p>Selecciona un cliente registrado o escribe los datos manualmente.</p>
+        </div>
+        <a class="link-inline" href="{{ url_for('clients.new', next='quote') }}" target="_blank" rel="noopener">+ Registrar cliente</a>
+      </div>
+
+      <div class="field mb-2">
+        <label for="client-select">Cliente registrado</label>
+        <select id="client-select" name="client_id">
+          <option value="">— Sin registrar / datos manuales —</option>
+          {% for c in clients %}
+            <option value="{{ c.id }}" {{ 'selected' if quote.client_id == c.id }}>{{ c.name }}{% if c.doc_number %} · {{ c.doc_number }}{% endif %}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-grid cols-3">
+        <div class="field span-2">
+          <label for="client-name">Nombre o razón social <span class="req">*</span></label>
+          <input type="text" id="client-name" name="client_name" value="{{ quote.client_name }}" required placeholder="Ej. Comercializadora Andina S.A.S.">
+        </div>
+        <div class="field">
+          <label for="client-type">Tipo de cliente</label>
+          <select id="client-type" name="client_type">
+            <option value="juridica" {{ 'selected' if quote.client_type != 'natural' }}>Persona jurídica</option>
+            <option value="natural" {{ 'selected' if quote.client_type == 'natural' }}>Persona natural</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="client-doc">NIT / documento</label>
+          <input type="text" id="client-doc" name="client_doc" value="{{ quote.client_doc }}" placeholder="Ej. NIT 900.123.456-7">
+        </div>
+        <div class="field">
+          <label for="client-contact">Contacto</label>
+          <input type="text" id="client-contact" name="client_contact" value="{{ quote.client_contact }}" placeholder="Nombre del contacto">
+        </div>
+        <div class="field">
+          <label for="client-email">Correo</label>
+          <input type="email" id="client-email" name="client_email" value="{{ quote.client_email }}" placeholder="contacto@empresa.com">
+        </div>
+        <div class="field">
+          <label for="client-phone">Teléfono</label>
+          <input type="text" id="client-phone" name="client_phone" value="{{ quote.client_phone }}" placeholder="+57 300 000 0000">
+        </div>
+        <div class="field span-2">
+          <label for="client-address">Dirección</label>
+          <input type="text" id="client-address" name="client_address" value="{{ quote.client_address }}" placeholder="Dirección del cliente">
+        </div>
+        <div class="field">
+          <label for="client-city">Ciudad</label>
+          <input type="text" id="client-city" name="client_city" value="{{ quote.client_city }}" placeholder="Ciudad / departamento">
+        </div>
+      </div>
+    </section>
+
+    <section class="card form-card">
+      <div class="section-head">
+        <span class="section-badge">03</span>
+        <div>
+          <h3>Asesor comercial</h3>
+          <p>Selecciona un vendedor guardado o escribe sus datos manualmente.</p>
+        </div>
+        <a class="link-inline" href="{{ url_for('sellers.new', next='quote') }}" target="_blank" rel="noopener">+ Registrar vendedor</a>
+      </div>
+
+      <div class="field mb-2">
+        <label for="seller-select">Vendedor registrado</label>
+        <select id="seller-select" name="seller_id">
+          <option value="">— Sin registrar / datos manuales —</option>
+          {% for s in sellers %}
+            <option value="{{ s.id }}" {{ 'selected' if quote.seller_id == s.id }}>{{ s.name }}{% if s.role %} · {{ s.role }}{% endif %}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-grid cols-4">
+        <div class="field">
+          <label for="seller-name">Nombre</label>
+          <input type="text" id="seller-name" name="seller_name" value="{{ quote.seller_name }}" placeholder="Nombre completo">
+        </div>
+        <div class="field">
+          <label for="seller-role">Cargo</label>
+          <input type="text" id="seller-role" name="seller_role" value="{{ quote.seller_role }}" placeholder="Ej. Ejecutivo comercial">
+        </div>
+        <div class="field">
+          <label for="seller-email">Correo</label>
+          <input type="email" id="seller-email" name="seller_email" value="{{ quote.seller_email }}" placeholder="asesor@empresa.com">
+        </div>
+        <div class="field">
+          <label for="seller-phone">Teléfono</label>
+          <input type="text" id="seller-phone" name="seller_phone" value="{{ quote.seller_phone }}" placeholder="+57 300 000 0000">
+        </div>
+      </div>
+    </section>
+
+    <section class="card form-card">
+      <div class="section-head">
+        <span class="section-badge">04</span>
+        <div>
+          <h3>Productos y servicios</h3>
+          <p>Define precio, cantidad, descuento e IVA de cada ítem. La imagen es opcional.</p>
+        </div>
+        <button type="button" class="btn btn-ghost btn-small" id="add-item">{{ icon('plus', 16) }} Agregar ítem</button>
+      </div>
+
+      <div id="items-list" class="items-list"></div>
+
+      <div class="items-footnote">
+        {{ icon('alert', 15) }}
+        <span>El total de cada ítem incluye IVA. El descuento global se aplica sobre el subtotal.</span>
+      </div>
+      <noscript>
+        <p class="hint">Activa JavaScript para agregar y calcular los ítems de la cotización.</p>
+      </noscript>
+    </section>
+
+    <section class="card form-card">
+      <div class="section-head">
+        <span class="section-badge">05</span>
+        <div>
+          <h3>Condiciones comerciales</h3>
+          <p>Textos que aparecerán en el documento. Redáctalos de forma clara y no comprometedora.</p>
+        </div>
+      </div>
+      <div class="form-grid cols-2">
+        <div class="field">
+          <label for="payment-terms">Forma de pago</label>
+          <input type="text" id="payment-terms" name="payment_terms" value="{{ quote.payment_terms }}" placeholder="Ej. 50% anticipado, 50% contra entrega">
+        </div>
+        <div class="field">
+          <label for="delivery-time">Tiempo de entrega</label>
+          <input type="text" id="delivery-time" name="delivery_time" value="{{ quote.delivery_time }}" placeholder="Ej. 5 a 10 días hábiles">
+        </div>
+        <div class="field span-2">
+          <label for="notes">Observaciones</label>
+          <textarea id="notes" name="notes" rows="3" placeholder="Notas internas o aclaraciones para el cliente">{{ quote.notes }}</textarea>
+        </div>
+        <div class="field span-2">
+          <label for="terms">Términos y condiciones</label>
+          <textarea id="terms" name="terms" rows="6" placeholder="Una condición por línea">{{ quote.terms }}</textarea>
+          <small class="hint">Una condición por línea. La última línea se muestra como párrafo independiente.</small>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <aside class="quote-side">
+    <section class="card summary-card">
+      <div class="summary-head">
+        <h3>Resumen</h3>
+        <span class="badge badge-soft">{{ quote.currency }}</span>
+      </div>
+
+      <div class="summary-controls">
+        <div class="field">
+          <label for="global-iva">IVA general (%)</label>
+          <input type="number" id="global-iva" name="iva_rate" min="0" max="100" step="0.01" value="{{ '%g'|format(quote.iva_rate) }}">
+          <small class="hint">19% por defecto; editable.</small>
+        </div>
+        <div class="field">
+          <label for="global-discount">Descuento global (%)</label>
+          <input type="number" id="global-discount" name="global_discount" min="0" max="100" step="0.01" value="{{ '%g'|format(quote.global_discount) }}">
+          <small class="hint">Opcional, sobre el subtotal.</small>
+        </div>
+      </div>
+
+      <div class="summary-lines">
+        <div class="summary-row" id="row-gross" hidden><span>Subtotal bruto</span><strong id="sum-gross">—</strong></div>
+        <div class="summary-row" id="row-item-discounts" hidden><span>Descuento ítems</span><strong id="sum-item-discounts">—</strong></div>
+        <div class="summary-row"><span>Subtotal</span><strong id="sum-subtotal">—</strong></div>
+        <div class="summary-row" id="row-global-discount" hidden><span>Descuento global</span><strong id="sum-global-discount">—</strong></div>
+        <div class="summary-row"><span>Base gravable</span><strong id="sum-taxable">—</strong></div>
+        <div class="summary-row"><span>IVA <em id="sum-iva-rate">19%</em></span><strong id="sum-iva">—</strong></div>
+      </div>
+
+      <div class="summary-total">
+        <span>Total</span>
+        <strong id="sum-total">—</strong>
+        <small id="sum-items-count">0 ítems</small>
+      </div>
+
+      <div class="summary-actions">
+        <button class="btn btn-primary btn-block" type="submit" name="action" value="save">{{ icon('check', 16) }} Guardar borrador</button>
+        <button class="btn btn-accent btn-block" type="submit" name="action" value="preview">{{ icon('eye', 16) }} Guardar y previsualizar</button>
+        <div class="summary-actions-row">
+          <button class="btn btn-ghost btn-small" type="submit" name="action" value="pdf">{{ icon('download', 15) }} PDF</button>
+          <button class="btn btn-ghost btn-small" type="submit" name="action" value="docx">{{ icon('download', 15) }} Word</button>
+        </div>
+      </div>
+
+      <p class="summary-note">{{ icon('alert', 14) }} Guarda para asignar el consecutivo definitivo y generar el documento.</p>
+    </section>
+  </aside>
+</form>
+
+<template id="item-template">
+  <article class="item-card" data-uid="__UID__">
+    <header class="item-head">
+      <span class="item-index">Ítem <b class="js-index"></b></span>
+      <button type="button" class="btn-icon btn-icon-danger js-remove-item" title="Eliminar ítem">{{ icon('trash', 15) }}</button>
+    </header>
+    <div class="item-body">
+      <div class="item-media">
+        <label class="upload-tile">
+          <input type="file" name="item_image___UID__" accept="image/png,image/jpeg,image/webp" class="js-image-input">
+          <img class="js-image-preview" alt="Vista previa" hidden>
+          <span class="upload-placeholder">{{ icon('image', 20) }}<small>Imagen</small></span>
+        </label>
+        <input type="hidden" name="item_image_existing___UID__" value="" class="js-image-existing">
+        <label class="check check-tiny js-remove-image-wrap" hidden>
+          <input type="checkbox" name="item_remove_image___UID__"> Quitar imagen
+        </label>
+      </div>
+      <div class="item-fields">
+        <div class="field span-2">
+          <label>Producto o servicio <span class="req">*</span></label>
+          <input type="text" name="item_name___UID__" required placeholder="Ej. Licencia anual, servicio de instalación…">
+        </div>
+        <div class="field span-2">
+          <label>Descripción</label>
+          <textarea name="item_description___UID__" rows="5" placeholder="Detalles, especificaciones o alcance (opcional)"></textarea>
+        </div>
+        <div class="field">
+          <label>Precio unitario</label>
+          <div class="input-money">
+            <span class="js-currency-symbol">$</span>
+            <input type="number" name="item_price___UID__" min="0" step="0.01" value="0" class="js-price">
+          </div>
+        </div>
+        <div class="field">
+          <label>Cantidad</label>
+          <input type="number" name="item_qty___UID__" min="1" step="1" value="1" inputmode="numeric" class="js-qty">
+        </div>
+        <div class="field">
+          <label>Descuento (%)</label>
+          <input type="number" name="item_discount___UID__" min="0" max="100" step="0.01" value="0" class="js-discount">
+        </div>
+        <div class="field">
+          <label>IVA</label>
+          <div class="iva-control">
+            <label class="check check-tiny">
+              <input type="checkbox" name="item_iva_manual___UID__" class="js-iva-manual"> Manual
+            </label>
+            <input type="number" name="item_iva___UID__" min="0" max="100" step="0.01" placeholder="19" class="js-iva" disabled>
+          </div>
+        </div>
+        <div class="field item-total-field">
+          <span>Total ítem</span>
+          <strong class="js-line-total">—</strong>
+        </div>
+      </div>
+    </div>
+  </article>
+</template>
+
+<script type="application/json" id="quote-data">{{ quote|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/quote_form.js') }}"></script>
+{% endblock %}

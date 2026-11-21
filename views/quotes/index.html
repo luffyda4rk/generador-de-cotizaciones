@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+
+{% block title %}Cotizaciones{% endblock %}
+{% block page_title %}Cotizaciones{% endblock %}
+{% block page_subtitle %}Historial de propuestas, estados y exportaciones.{% endblock %}
+
+{% block actions %}
+  <a class="btn btn-primary" href="{{ url_for('quotes.new') }}">{{ icon('plus', 17) }} Nueva cotización</a>
+{% endblock %}
+
+{% block content %}
+  <section class="card">
+    <div class="list-toolbar">
+      <form class="filters" method="get" action="{{ url_for('quotes.index') }}">
+        <div class="search-field">
+          {{ icon('search', 17) }}
+          <input type="search" name="q" value="{{ query }}" placeholder="Buscar por número, cliente, ciudad o asesor…">
+        </div>
+        <select name="estado" class="select-compact" onchange="this.form.submit()">
+          <option value="">Todos los estados</option>
+          {% for key, label in statuses.items() %}
+            <option value="{{ key }}" {{ 'selected' if status == key }}>{{ label }}</option>
+          {% endfor %}
+        </select>
+        <button class="btn btn-ghost btn-small" type="submit">Filtrar</button>
+        {% if query or status %}
+          <a class="btn btn-link btn-small" href="{{ url_for('quotes.index') }}">Limpiar</a>
+        {% endif %}
+      </form>
+      <span class="list-count">{{ quotes|length }} documento{{ '' if quotes|length == 1 else 's' }}</span>
+    </div>
+
+    {% if quotes %}
+      <div class="table-wrap">
+        <table class="table table-quotes">
+          <thead>
+            <tr>
+              <th>Número</th>
+              <th>Cliente / destino</th>
+              <th>Emisión</th>
+              <th>Validez</th>
+              <th class="right">Total</th>
+              <th>Estado</th>
+              <th class="right">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for q in quotes %}
+              <tr>
+                <td>
+                  <a class="cell-link" href="{{ url_for('quotes.preview', quote_id=q.id) }}">{{ q.number }}</a>
+                  <small class="cell-muted">{{ q.currency }}</small>
+                </td>
+                <td>
+                  <span class="cell-strong">{{ q.client_name }}</span>
+                  {% if q.location %}<small class="cell-muted">{{ q.location }}</small>{% endif %}
+                </td>
+                <td>{{ q.issue_date|fecha }}</td>
+                <td>{{ q.valid_until|fecha }}</td>
+                <td class="right cell-strong">{{ q.total|money(q.currency) }}</td>
+                <td><span class="badge badge-{{ q.status }}">{{ statuses.get(q.status, q.status) }}</span></td>
+                <td>
+                  <div class="row-actions">
+                    <a class="btn-icon" href="{{ url_for('quotes.preview', quote_id=q.id) }}" title="Ver">{{ icon('eye', 16) }}</a>
+                    <a class="btn-icon" href="{{ url_for('quotes.edit', quote_id=q.id) }}" title="Editar">{{ icon('pencil', 15) }}</a>
+                    <a class="btn-icon" href="{{ url_for('quotes.pdf', quote_id=q.id) }}" title="Descargar PDF">{{ icon('download', 16) }}</a>
+                    <form method="post" action="{{ url_for('quotes.duplicate', quote_id=q.id) }}">
+                      <button class="btn-icon" type="submit" title="Duplicar">{{ icon('copy', 15) }}</button>
+                    </form>
+                    <form method="post" action="{{ url_for('quotes.delete', quote_id=q.id) }}" data-confirm="¿Eliminar la cotización {{ q.number }}? Esta acción no se puede deshacer.">
+                      <button class="btn-icon btn-icon-danger" type="submit" title="Eliminar">{{ icon('trash', 15) }}</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <span class="empty-icon">{{ icon('file', 26) }}</span>
+        <h4>{{ 'No encontramos resultados' if query or status else 'Todavía no hay cotizaciones' }}</h4>
+        <p>{{ 'Prueba con otro término o limpia los filtros.' if query or status else 'Empieza creando una propuesta para tu cliente.' }}</p>
+        {% if query or status %}
+          <a class="btn btn-ghost" href="{{ url_for('quotes.index') }}">Limpiar filtros</a>
+        {% else %}
+          <a class="btn btn-primary" href="{{ url_for('quotes.new') }}">{{ icon('plus', 16) }} Nueva cotización</a>
+        {% endif %}
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}

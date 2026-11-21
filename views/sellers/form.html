@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% set editing = seller is not none %}
+
+{% block title %}{{ 'Editar vendedor' if editing else 'Nuevo vendedor' }}{% endblock %}
+{% block page_title %}{{ 'Editar vendedor' if editing else 'Nuevo vendedor' }}{% endblock %}
+{% block page_subtitle %}Estos datos se reutilizan para autocompletar las cotizaciones.{% endblock %}
+
+{% block actions %}
+  <a class="btn btn-ghost" href="{{ url_for('sellers.index') }}">Cancelar</a>
+{% endblock %}
+
+{% block content %}
+  <form method="post"
+        action="{{ url_for('sellers.update', seller_id=seller.id) if editing else url_for('sellers.create') }}"
+        class="card form-card client-form">
+    <input type="hidden" name="next" value="{{ next }}">
+
+    <div class="section-head">
+      <span class="section-badge">{{ icon('briefcase', 18) }}</span>
+      <div>
+        <h3>Información del vendedor</h3>
+        <p>Los campos marcados con <span class="req">*</span> son obligatorios.</p>
+      </div>
+    </div>
+
+    <div class="form-grid cols-2">
+      <div class="field">
+        <label for="name">Nombre completo <span class="req">*</span></label>
+        <input type="text" id="name" name="name" value="{{ seller.name if editing else '' }}" required placeholder="Ej. Carlos Ramírez">
+      </div>
+      <div class="field">
+        <label for="role">Cargo</label>
+        <input type="text" id="role" name="role" value="{{ seller.role if editing else '' }}" placeholder="Ej. Gerente comercial">
+      </div>
+      <div class="field">
+        <label for="email">Correo electrónico</label>
+        <input type="email" id="email" name="email" value="{{ seller.email if editing else '' }}" placeholder="asesor@empresa.com">
+      </div>
+      <div class="field">
+        <label for="phone">Teléfono</label>
+        <input type="text" id="phone" name="phone" value="{{ seller.phone if editing else '' }}" placeholder="+57 300 000 0000">
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <a class="btn btn-ghost" href="{{ url_for('sellers.index') }}">Cancelar</a>
+      <button class="btn btn-primary" type="submit">{{ icon('check', 16) }} {{ 'Guardar cambios' if editing else 'Crear vendedor' }}</button>
+    </div>
+  </form>
+{% endblock %}

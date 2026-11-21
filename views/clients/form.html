@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% set editing = client is not none %}
+
+{% block title %}{{ 'Editar cliente' if editing else 'Nuevo cliente' }}{% endblock %}
+{% block page_title %}{{ 'Editar cliente' if editing else 'Nuevo cliente' }}{% endblock %}
+{% block page_subtitle %}Estos datos se usan para autocompletar las cotizaciones.{% endblock %}
+
+{% block actions %}
+  <a class="btn btn-ghost" href="{{ url_for('clients.index') }}">Cancelar</a>
+{% endblock %}
+
+{% block content %}
+  <form method="post"
+        action="{{ url_for('clients.update', client_id=client.id) if editing else url_for('clients.create') }}"
+        class="card form-card client-form">
+    <input type="hidden" name="next" value="{{ next }}">
+
+    <div class="section-head">
+      <span class="section-badge">{{ icon('users', 18) }}</span>
+      <div>
+        <h3>Información del cliente</h3>
+        <p>Los campos marcados con <span class="req">*</span> son obligatorios.</p>
+      </div>
+    </div>
+
+    <div class="form-grid cols-3">
+      <div class="field span-2">
+        <label for="name">{% if client and client.client_type == 'natural' %}Nombre del contacto{% else %}Nombre o razón social{% endif %} <span class="req">*</span></label>
+        <input type="text" id="name" name="name" value="{{ client.name if editing else '' }}" required placeholder="{% if client and client.client_type == 'natural' %}Nombre de la persona{% else %}Ej. Comercializadora Andina S.A.S.{% endif %}">
+      </div>
+      <div class="field">
+        <label for="client-type">Tipo de cliente</label>
+        <select id="client-type" name="client_type">
+          <option value="juridica" {{ 'selected' if client.client_type != 'natural' }}>Persona jurídica</option>
+          <option value="natural" {{ 'selected' if client.client_type == 'natural' }}>Persona natural</option>
+        </select>
+      </div>
+      <div class="field" id="contact-field" {{ 'hidden' if client and client.client_type == 'natural' else '' }}>
+        <label for="contact">Contacto</label>
+        <input type="text" id="contact" name="contact" value="{{ client.contact if editing else '' }}" placeholder="Nombre del contacto">
+      </div>
+
+      <div class="field">
+        <label for="doc-type">Tipo de documento</label>
+        <select id="doc-type" name="doc_type">
+          {% set current_type = client.doc_type if editing else 'NIT' %}
+          {% for option in ['NIT', 'Cédula', 'CE', 'Pasaporte', 'Otro'] %}
+            <option value="{{ option }}" {{ 'selected' if current_type == option }}>{{ option }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="doc-number">Número de documento</label>
+        <input type="text" id="doc-number" name="doc_number" value="{{ client.doc_number if editing else '' }}" placeholder="Ej. 900.123.456-7">
+      </div>
+      <div class="field">
+        <label for="phone">Teléfono</label>
+        <input type="text" id="phone" name="phone" value="{{ client.phone if editing else '' }}" placeholder="+57 300 000 0000">
+      </div>
+
+      <div class="field span-2">
+        <label for="email">Correo electrónico</label>
+        <input type="email" id="email" name="email" value="{{ client.email if editing else '' }}" placeholder="contacto@empresa.com">
+      </div>
+      <div class="field">
+        <label for="city">Ciudad</label>
+        <input type="text" id="city" name="city" value="{{ client.city if editing else '' }}" placeholder="Ciudad / departamento">
+      </div>
+      <div class="field span-3">
+        <label for="address">Dirección</label>
+        <input type="text" id="address" name="address" value="{{ client.address if editing else '' }}" placeholder="Dirección del cliente">
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <a class="btn btn-ghost" href="{{ url_for('clients.index') }}">Cancelar</a>
+      <button class="btn btn-primary" type="submit">{{ icon('check', 16) }} {{ 'Guardar cambios' if editing else 'Crear cliente' }}</button>
+    </div>
+  </form>
+
+  <script>
+    (function () {
+      var type = document.getElementById("client-type");
+      var nameInput = document.getElementById("name");
+      var nameLabel = nameInput && nameInput.parentElement.querySelector("label");
+      var contactField = document.getElementById("contact-field");
+      function update() {
+        var natural = type.value === "natural";
+        if (nameLabel) nameLabel.textContent = natural ? "Nombre del contacto" : "Nombre o razón social";
+        nameInput.setAttribute("placeholder", natural ? "Nombre de la persona" : "Ej. Comercializadora Andina S.A.S.");
+        if (contactField) contactField.style.display = natural ? "none" : "";
+      }
+      type.addEventListener("change", update);
+      update();
+    })();
+  </script>
+{% endblock %}

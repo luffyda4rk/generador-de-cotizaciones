@@ -1,0 +1,252 @@
+{% from "_macros.html" import icon %}
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cotización {{ doc.quote_number }} · {{ doc.company.name }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/document.css') }}">
+  <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}">
+</head>
+<body class="preview-body">
+  <header class="preview-toolbar">
+    <div class="preview-toolbar-left">
+      <a class="btn btn-ghost btn-small" href="{{ url_for('quotes.index') }}">{{ icon('arrow-left', 15) }} Volver</a>
+      <div class="preview-title">
+        <strong>{{ doc.quote_number }}</strong>
+        <span>{{ doc.client_name }} · {{ doc.issue_date }}</span>
+      </div>
+      <span class="badge badge-{{ quote.status }}">{{ doc.status }}</span>
+    </div>
+    <div class="preview-toolbar-actions">
+      <form method="post" action="{{ url_for('quotes.change_status', quote_id=quote.id) }}" class="toolbar-status">
+        <select name="status" onchange="this.form.submit()" aria-label="Estado de la cotización">
+          {% for key, label in statuses.items() %}
+            <option value="{{ key }}" {{ 'selected' if quote.status == key }}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </form>
+      <a class="btn btn-ghost btn-small" href="{{ url_for('quotes.edit', quote_id=quote.id) }}">{{ icon('pencil', 15) }} Editar</a>
+      <a class="btn btn-ghost btn-small" href="{{ url_for('quotes.pdf', quote_id=quote.id, inline=1) }}" target="_blank" rel="noopener">{{ icon('eye', 15) }} Ver PDF</a>
+      <a class="btn btn-primary btn-small" href="{{ url_for('quotes.pdf', quote_id=quote.id) }}">{{ icon('download', 15) }} PDF</a>
+      <a class="btn btn-accent btn-small" href="{{ url_for('quotes.docx', quote_id=quote.id) }}">{{ icon('download', 15) }} Word</a>
+      <button class="btn btn-ghost btn-small" type="button" onclick="window.print()">{{ icon('printer', 15) }} Imprimir</button>
+    </div>
+  </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="preview-flash">
+        {% for category, message in messages %}
+          <div class="flash flash-{{ category if category in ['success','error','warning','info'] else 'info' }}">
+            <p>{{ message }}</p>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <p class="preview-hint">Vista A4 · desliza horizontalmente para ver la hoja completa</p>
+
+  <main class="preview-stage">
+    <article class="doc">
+      {% if doc.watermark_url %}
+        <img class="doc-watermark" src="{{ doc.watermark_url }}" alt="" style="width: {{ doc.watermark_width_mm }}mm">
+      {% endif %}
+
+      <header class="doc-header">
+        <div class="doc-brand">
+          {% if doc.logo_url %}
+            <img class="doc-logo" src="{{ doc.logo_url }}" alt="Logo {{ doc.company.name }}" style="max-width: {{ doc.logo_width_mm }}mm">
+          {% else %}
+            <span class="doc-monogram">{{ doc.company_initials }}</span>
+          {% endif %}
+        </div>
+        <div class="doc-company">
+          <strong>{{ doc.company.name }}</strong>
+          {% if doc.company.nit %}<p>{{ doc.company.nit }}</p>{% endif %}
+          <p>
+            {% if doc.company.address %}{{ doc.company.address }}{% endif %}
+            {% if doc.company.city %}{% if doc.company.address %} · {% endif %}{{ doc.company.city }}{% endif %}
+          </p>
+          <p>
+            {% if doc.company.phone %}{{ doc.company.phone }}{% endif %}
+            {% if doc.company.email %}{% if doc.company.phone %} · {% endif %}{{ doc.company.email }}{% endif %}
+          </p>
+          {% if doc.company.website %}<p>{{ doc.company.website }}</p>{% endif %}
+        </div>
+      </header>
+
+      <div class="doc-rule"></div>
+      <div class="doc-rule-accent"></div>
+
+      <section class="doc-title-row">
+        <div class="doc-title">
+          <h1>COTIZACIÓN</h1>
+          <p><strong>{{ doc.quote_number }}</strong> &nbsp;·&nbsp; {{ doc.status }}</p>
+        </div>
+        <div class="doc-meta">
+          {% for row in doc.meta %}
+            <div>
+              <span>{{ row.label }}</span>
+              <strong>{{ row.value }}</strong>
+            </div>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="doc-cards">
+        <div class="doc-card">
+          <span class="doc-card-title">Cliente</span>
+          <strong class="doc-card-name">{{ doc.client_name }}</strong>
+          <div class="doc-card-body">
+            {% for label, value in doc.client_fields %}
+              <p><span>{{ label }}</span>{{ value }}</p>
+            {% else %}
+              <p class="doc-empty">Sin datos adicionales</p>
+            {% endfor %}
+          </div>
+        </div>
+      </section>
+
+      {% if doc.welcome_text %}
+        <section class="doc-welcome">
+          <p>{{ doc.welcome_text }}</p>
+        </section>
+      {% endif %}
+
+      <table class="doc-table">
+        <colgroup>
+          <col style="width: 7mm">
+          {% if doc.has_images %}<col style="width: 15mm">{% endif %}
+          <col>
+          <col style="width: 13mm">
+          <col style="width: 29mm">
+          {% if doc.has_discounts %}<col style="width: 12mm">{% endif %}
+          <col style="width: 11mm">
+          <col style="width: 26mm">
+        </colgroup>
+        <thead>
+          <tr>
+            <th class="center">#</th>
+            {% if doc.has_images %}<th class="center">Img</th>{% endif %}
+            <th>Producto</th>
+            <th class="center">Cant.</th>
+            <th class="right">Vr. unitario</th>
+            {% if doc.has_discounts %}<th class="center">Dto.</th>{% endif %}
+            <th class="center">IVA</th>
+            <th class="right">Vr. total</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in doc['items'] %}
+            <tr>
+              <td class="center">{{ item.index }}</td>
+              {% if doc.has_images %}
+                <td class="center">
+                  {% if item.image_url %}<img class="doc-item-image" src="{{ item.image_url }}" alt="">{% endif %}
+                </td>
+              {% endif %}
+              <td class="doc-item-desc">
+                <strong>{{ item.name }}</strong>
+                {% if item.target_note %}<small>{{ item.target_note }}</small>{% endif %}
+              </td>
+              <td class="center">{{ item.quantity }}</td>
+              <td class="right">{{ item.unit_price }}</td>
+              {% if doc.has_discounts %}<td class="center">{{ item.discount or '—' }}</td>{% endif %}
+              <td class="center">{{ item.iva }}</td>
+              <td class="right"><strong>{{ item.line_total }}</strong></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      {% if doc.item_details %}
+        <section class="doc-details">
+          <h3>Detalle de la propuesta</h3>
+          {% for detail in doc.item_details %}
+            <div class="doc-detail">
+              <strong>{{ detail.index }}. {{ detail.name }}</strong>
+              <p>{{ detail.description }}</p>
+            </div>
+          {% endfor %}
+        </section>
+      {% endif %}
+
+      <section class="doc-bottom">
+        <div class="doc-bottom-left">
+          {% if doc.notes %}
+            <h3>Observaciones</h3>
+            <p class="doc-notes">{{ doc.notes }}</p>
+          {% endif %}
+          <h3>Condiciones comerciales</h3>
+          <dl class="doc-conditions">
+            {% if doc.payment_terms %}<div><dt>Forma de pago</dt><dd>{{ doc.payment_terms }}</dd></div>{% endif %}
+            {% if doc.delivery_time %}<div><dt>Tiempo de entrega</dt><dd>{{ doc.delivery_time }}</dd></div>{% endif %}
+            <div><dt>Validez de la oferta</dt><dd>{{ doc.valid_until }}</dd></div>
+            <div><dt>Ubicación</dt><dd>{{ doc.location }}</dd></div>
+          </dl>
+        </div>
+        <div class="doc-bottom-right">
+          <h3>Resumen</h3>
+          <table class="doc-totals">
+            {% for row in doc.total_rows %}
+              <tr><td>{{ row.label }}</td><td>{{ row.value }}</td></tr>
+            {% endfor %}
+            <tr class="grand">
+              <td>TOTAL {{ doc.currency }}</td>
+              <td>{{ doc.total_display }}</td>
+            </tr>
+          </table>
+        </div>
+      </section>
+
+      {% if doc.terms_lines %}
+        <section class="doc-terms">
+          <h3>Términos y condiciones</h3>
+          {% for line in doc.terms_lines %}
+            <p>{{ line }}</p>
+          {% endfor %}
+        </section>
+      {% endif %}
+
+      <section class="doc-cards doc-cards-seller">
+        <div class="doc-card">
+          <span class="doc-card-title">Asesor comercial</span>
+          <strong class="doc-card-name">{{ doc.seller_name }}</strong>
+          <div class="doc-card-body">
+            {% for label, value in doc.seller_fields %}
+              <p><span>{{ label }}</span>{{ value }}</p>
+            {% else %}
+              <p class="doc-empty">Sin datos adicionales</p>
+            {% endfor %}
+          </div>
+        </div>
+      </section>
+
+      <section class="doc-signatures">
+        <div>
+          <span class="doc-sign-line"></span>
+          <strong>{{ doc.seller_name }}</strong>
+          <small>Elaborado por</small>
+        </div>
+        <div>
+          <span class="doc-sign-line"></span>
+          <strong>{{ doc.client_name }}</strong>
+          <small>Aprobado por</small>
+        </div>
+      </section>
+
+      <footer class="doc-footer">
+        <div class="doc-footer-brand">
+          <strong>{{ doc.company.name }}</strong>
+          <span>{{ doc.company.nit }}{% if doc.company.phone %} · {{ doc.company.phone }}{% endif %}</span>
+        </div>
+        <div class="doc-footer-page">Página 1</div>
+        {% if doc.footer_note %}<p>{{ doc.footer_note }}</p>{% endif %}
+      </footer>
+    </article>
+  </main>
+</body>
+</html>
