@@ -416,7 +416,7 @@ def _title_block(data: dict[str, Any], styles: dict[str, ParagraphStyle]) -> Tab
     title_cell = [
         Paragraph("COTIZACIÓN", styles["doc_title"]),
         Paragraph(
-            f"<b>{escape(data['quote_number'])}</b> &nbsp;·&nbsp; {escape(data['status'])}",
+            f"<b>{escape(data['quote_number'])}</b>",
             styles["doc_subtitle"],
         ),
     ]

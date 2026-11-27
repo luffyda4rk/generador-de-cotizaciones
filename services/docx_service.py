@@ -474,7 +474,7 @@ def _title_band(document, data, styles):
     )
     _write(
         left,
-        f"{data['quote_number']}   ·   {data['status']}",
+        data["quote_number"],
         size=8,
         color=light,
         first=False,

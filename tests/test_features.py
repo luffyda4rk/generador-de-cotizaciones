@@ -105,6 +105,10 @@ def main() -> None:
         assert "Transporte (sin IVA)" in html
         assert "no incluido en la factura electrónica" in html
         assert html.find("IVA (") < html.find("Transporte (sin IVA)")
+        # El estado es interno: no debe salir en el documento enviado al cliente.
+        doc_html = html.split('<article class="doc">', 1)[-1]
+        assert "· Borrador" not in doc_html
+        assert ">Borrador<" not in doc_html
 
         # Exportaciones.
         response = client.get(f"/cotizaciones/{quote_id}/pdf")
