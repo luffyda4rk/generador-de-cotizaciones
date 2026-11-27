@@ -102,10 +102,15 @@ Si el puerto está ocupado, cambia el puerto en `app.py`.
 
 ### 4.3 Catálogo de productos
 - Menú **Productos**.
-- Campos: SKU/referencia, nombre, categoría, descripción, precio unitario, IVA
-  (según cotización o manual) y estado.
+- Campos: SKU/referencia, nombre, categoría, descripción, precio unitario y estado.
+- La categoría es **texto libre con sugerencias** (Sillas, Mesas, Escritorios,
+  Almacenamiento, Accesorios, Servicios), así puedes crear nuevas cuando haga
+  falta. Usa una sola dimensión: categoría = qué es; el material va en el
+  nombre o la descripción.
+- El IVA **no** se guarda por producto: se define en la cotización (global o
+  manual por línea).
 - En cada ítem de la cotización hay un selector **Producto guardado** que llena
-  nombre, descripción, precio e IVA.
+  nombre, descripción y precio.
 - El SKU queda preparado para una futura integración con `Proyecto_Productos`.
 
 ### 4.4 Clientes
@@ -133,8 +138,10 @@ Si el puerto está ocupado, cambia el puerto en `app.py`.
   - Descuento (%) (opcional).
   - IVA: automático (global 19% o IVA personalizado) o manual por línea.
   - Total por línea calculado en tiempo real.
-- **Transporte (exento):** casilla para activarlo, valor y detalle. Se suma al
-  total, no recibe descuento global y no genera IVA.
+- **Transporte (sin IVA):** casilla para activarlo, valor y detalle. Se suma al
+  total, no recibe descuento global y no genera IVA. En las condiciones
+  comerciales se aclara que es un servicio adicional no incluido en la factura
+  electrónica. En el resumen aparece después del IVA y antes del total.
 - **Descuentos globales:** se aplican sobre el subtotal y el IVA se recalcula
   con IVA ponderado si hay tarifas mixtas.
 - Exporta a PDF/Word con uno o varios clics.

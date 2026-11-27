@@ -50,7 +50,7 @@ def compute(
     * IVA de línea = subtotal de línea x tarifa (global o manual).
     * El descuento global se aplica proporcionalmente sobre las bases y el
       IVA se recalcula usando la tarifa efectiva ponderada.
-    * El transporte es un valor adicional exento de IVA: no entra en la base
+    * El transporte es un valor adicional sin IVA: no entra en la base
       gravable ni recibe descuento global.
     """
     gd = to_decimal(global_discount)

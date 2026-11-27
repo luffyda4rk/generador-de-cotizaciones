@@ -97,12 +97,14 @@ def main() -> None:
             quote_id = quote["id"]
 
         # La empresa emisora aparece en la vista previa y el transporte se
-        # muestra como concepto exento.
+        # muestra como concepto sin IVA con su nota en condiciones comerciales.
         response = client.get(f"/cotizaciones/{quote_id}")
         html = response.get_data(as_text=True)
         assert response.status_code == 200
         assert "Empresa Dos S.A.S." in html
-        assert "Transporte (exento)" in html
+        assert "Transporte (sin IVA)" in html
+        assert "no incluido en la factura electrónica" in html
+        assert html.find("IVA (") < html.find("Transporte (sin IVA)")
 
         # Exportaciones.
         response = client.get(f"/cotizaciones/{quote_id}/pdf")
@@ -119,6 +121,9 @@ def main() -> None:
 
         # Catálogo y configuración multiempresa.
         assert client.get("/productos/").status_code == 200
+        product_form = client.get("/productos/nuevo").get_data(as_text=True)
+        assert "category-options" in product_form
+        assert "iva-mode" not in product_form
         assert client.get("/configuracion/").status_code == 200
 
         response = client.post(

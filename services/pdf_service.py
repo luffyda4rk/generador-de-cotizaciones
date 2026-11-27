@@ -684,20 +684,13 @@ def _totals_table(data: dict[str, Any], styles: dict[str, ParagraphStyle]) -> Ta
 
 def _conditions_block(data: dict[str, Any], styles: dict[str, ParagraphStyle]) -> list[Any]:
     rows: list[list[Any]] = []
-    conditions = [
-        ("Forma de pago", data["payment_terms"]),
-        ("Tiempo de entrega", data["delivery_time"]),
-        ("Validez de la oferta", data["valid_until"]),
-        ("Ubicación", data["location"]),
-    ]
-    for label, value in conditions:
-        if value:
-            rows.append(
-                [
-                    Paragraph(escape(label), styles["small"]),
-                    Paragraph(_text(value), styles["body"]),
-                ]
-            )
+    for condition in data["conditions"]:
+        rows.append(
+            [
+                Paragraph(escape(condition["label"]), styles["small"]),
+                Paragraph(_text(condition["value"]), styles["body"]),
+            ]
+        )
     table = Table(rows, colWidths=[29 * mm, 65 * mm])
     table.setStyle(
         TableStyle(

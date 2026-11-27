@@ -256,7 +256,7 @@
       <div class="transport-box">
         <label class="check check-tiny">
           <input type="checkbox" id="transport-included" name="transport_included" {{ 'checked' if quote.transport_included }}>
-          Incluir transporte (exento de IVA)
+          Incluir transporte (sin IVA)
         </label>
         <div class="form-grid cols-2 mt-1" id="transport-fields" {{ '' if quote.transport_included else 'hidden' }}>
           <div class="field">
@@ -271,7 +271,7 @@
             <input type="text" id="transport-note" name="transport_note" value="{{ quote.transport_note }}" placeholder="Ej. Flete a Medellín">
           </div>
         </div>
-        <small class="hint">El transporte se suma al total y no genera IVA.</small>
+        <small class="hint">Se suma al total y no genera IVA.</small>
       </div>
 
       <div class="summary-lines">
@@ -280,8 +280,8 @@
         <div class="summary-row"><span>Subtotal</span><strong id="sum-subtotal">—</strong></div>
         <div class="summary-row" id="row-global-discount" hidden><span>Descuento global</span><strong id="sum-global-discount">—</strong></div>
         <div class="summary-row"><span>Base gravable</span><strong id="sum-taxable">—</strong></div>
-        <div class="summary-row" id="row-transport" hidden><span>Transporte (exento)</span><strong id="sum-transport">—</strong></div>
         <div class="summary-row"><span>IVA <em id="sum-iva-rate">19%</em></span><strong id="sum-iva">—</strong></div>
+        <div class="summary-row" id="row-transport" hidden><span>Transporte (sin IVA)</span><strong id="sum-transport">—</strong></div>
       </div>
 
       <div class="summary-total">

@@ -20,7 +20,7 @@
       <span class="section-badge">{{ icon('box', 18) }}</span>
       <div>
         <h3>Datos del producto o servicio</h3>
-        <p>El precio y el IVA se copian a la cotización, pero puedes ajustarlos en cada documento.</p>
+        <p>El nombre, la descripción y el precio se copian a la cotización. El IVA se define en la cotización.</p>
       </div>
     </div>
 
@@ -36,7 +36,12 @@
       </div>
       <div class="field">
         <label for="category">Categoría</label>
-        <input type="text" id="category" name="category" value="{{ product.category if editing else '' }}" placeholder="Ej. Mobiliario">
+        <input type="text" id="category" name="category" list="category-options"
+               value="{{ product.category if editing else '' }}" placeholder="Ej. Sillas">
+        <datalist id="category-options">
+          {% for category in categories %}<option value="{{ category }}">{% endfor %}
+        </datalist>
+        <small class="hint">Puedes escribir una nueva o elegir una sugerencia.</small>
       </div>
 
       <div class="field">
@@ -46,18 +51,6 @@
           <input type="number" id="unit-price" name="unit_price" min="0" step="0.01"
                  value="{{ '%g'|format(product.unit_price or 0) if editing else '0' }}">
         </div>
-      </div>
-      <div class="field">
-        <label for="iva-mode">IVA</label>
-        <select id="iva-mode" name="iva_mode">
-          <option value="auto" {{ 'selected' if not editing or product.iva_mode != 'manual' }}>Según la cotización</option>
-          <option value="manual" {{ 'selected' if editing and product.iva_mode == 'manual' }}>Tarifa manual</option>
-        </select>
-      </div>
-      <div class="field" id="iva-rate-field" {{ 'hidden' if not editing or product.iva_mode != 'manual' else '' }}>
-        <label for="iva-rate">Tarifa de IVA (%)</label>
-        <input type="number" id="iva-rate" name="iva_rate" min="0" max="100" step="0.01"
-               value="{{ '%g'|format(product.iva_rate) if editing and product.iva_rate is not none else 19 }}">
       </div>
       <div class="field">
         <label for="is-active">Estado</label>
@@ -78,16 +71,4 @@
       <button class="btn btn-primary" type="submit">{{ icon('check', 16) }} {{ 'Guardar cambios' if editing else 'Guardar producto' }}</button>
     </div>
   </form>
-
-  <script>
-    (function () {
-      var mode = document.getElementById("iva-mode");
-      var field = document.getElementById("iva-rate-field");
-      function update() {
-        if (field) field.hidden = mode.value !== "manual";
-      }
-      mode.addEventListener("change", update);
-      update();
-    })();
-  </script>
 {% endblock %}

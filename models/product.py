@@ -22,6 +22,15 @@ PRODUCT_FIELDS = (
     "is_active",
 )
 
+DEFAULT_CATEGORIES = (
+    "Sillas",
+    "Mesas",
+    "Escritorios",
+    "Almacenamiento",
+    "Accesorios",
+    "Servicios",
+)
+
 
 def _clean(data: dict[str, Any]) -> dict[str, Any]:
     clean: dict[str, Any] = {}
@@ -78,6 +87,19 @@ def get_product(product_id: int | None) -> dict[str, Any] | None:
     return dict(row) if row else None
 
 
+def list_categories() -> list[str]:
+    """Sugerencias para el campo de categoría (existentes + iniciales)."""
+    rows = get_db().execute(
+        "SELECT DISTINCT category FROM products "
+        "WHERE category IS NOT NULL AND TRIM(category) <> '' "
+        "ORDER BY category COLLATE NOCASE"
+    ).fetchall()
+    existing = [row["category"].strip() for row in rows]
+    seen = {name.lower() for name in existing}
+    suggestions = [name for name in DEFAULT_CATEGORIES if name.lower() not in seen]
+    return existing + suggestions
+
+
 def create_product(data: dict[str, Any]) -> int:
     db = get_db()
     clean = _clean(data)
@@ -111,14 +133,12 @@ def delete_product(product_id: int) -> None:
 
 
 def to_public_dict(product: dict[str, Any]) -> dict[str, Any]:
-    """Datos usados por el formulario de cotización."""
+    """Datos usados por el formulario de cotización (el IVA se define allí)."""
     return {
         "id": product["id"],
         "sku": product.get("sku") or "",
         "name": product.get("name") or "",
         "description": product.get("description") or "",
         "unit_price": float(product.get("unit_price") or 0),
-        "iva_mode": product.get("iva_mode") or "auto",
-        "iva_rate": product.get("iva_rate"),
         "category": product.get("category") or "",
     }

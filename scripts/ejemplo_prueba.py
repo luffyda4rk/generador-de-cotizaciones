@@ -51,7 +51,6 @@ def seed() -> None:
                 "description": "Quad core, 16 GB RAM, 2 TB SSD NVMe, SSH 24/7.",
                 "category": "Infraestructura",
                 "unit_price": 850000,
-                "iva_mode": "auto",
             },
             {
                 "sku": "BKP-365",
@@ -59,7 +58,6 @@ def seed() -> None:
                 "description": "Cifrado end-to-end, rotación diaria de copias.",
                 "category": "Licencias",
                 "unit_price": 35500,
-                "iva_mode": "auto",
             },
             {
                 "sku": "LIC-WEB-12",
@@ -67,8 +65,6 @@ def seed() -> None:
                 "description": "Acceso ilimitado a plataforma por 12 meses.",
                 "category": "Licencias",
                 "unit_price": 1200000,
-                "iva_mode": "manual",
-                "iva_rate": 5,
             },
         ]
         for sample in catalog:
@@ -183,7 +179,7 @@ def seed() -> None:
                 "transport_included": 1,
                 "transport_amount": 45000,
                 "transport_note": "Flete a Bogotá D.C.",
-                "notes": "Datos de ejemplo: cotización con IVA mixto, descuentos y transporte exento.",
+                "notes": "Datos de ejemplo: cotización con IVA mixto, descuentos y transporte sin IVA.",
                 "terms": (
                     "1. Los precios expresados en la moneda señalada pueden sufrir cambios.\n"
                     "2. Esta cotización es documento informativo hasta su aprobación.\n"

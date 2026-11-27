@@ -774,10 +774,7 @@ def _summary(document, data):
     run.font.color.rgb = primary
 
     conditions = [
-        ("Forma de pago", data["payment_terms"]),
-        ("Tiempo de entrega", data["delivery_time"]),
-        ("Validez de la oferta", data["valid_until"]),
-        ("Ubicación", data["location"]),
+        (condition["label"], condition["value"]) for condition in data["conditions"]
     ]
     conditions = [(label, value) for label, value in conditions if value]
     if conditions:

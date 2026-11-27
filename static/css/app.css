@@ -351,6 +351,7 @@ select { cursor: pointer; }
 .cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .span-2 { grid-column: span 2; }
 .span-3 { grid-column: span 3; }
+.span-4 { grid-column: span 4; }
 .mt-1 { margin-top: 8px; }
 .mt-2 { margin-top: 16px; }
 .mb-2 { margin-bottom: 16px; }
@@ -926,6 +927,7 @@ select { cursor: pointer; }
   .topbar-titles h1 { font-size: 18px; }
   .form-grid.cols-3, .form-grid.cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .span-3 { grid-column: span 2; }
+  .span-4 { grid-column: span 2; }
   .branding-grid { grid-template-columns: 1fr; }
   .item-body { grid-template-columns: 1fr; }
   .item-media { flex-direction: row; align-items: flex-start; }
@@ -945,7 +947,7 @@ select { cursor: pointer; }
   .topbar { padding: 12px 14px; }
   .form-card { padding: 16px; }
   .form-grid.cols-2, .form-grid.cols-3, .form-grid.cols-4 { grid-template-columns: 1fr; }
-  .span-2, .span-3 { grid-column: span 1; }
+  .span-2, .span-3, .span-4 { grid-column: span 1; }
   .stats-grid { grid-template-columns: 1fr; }
   .item-fields { grid-template-columns: 1fr; }
   .item-fields .span-2 { grid-column: span 1; }

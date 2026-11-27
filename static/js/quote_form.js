@@ -149,17 +149,6 @@
       if (nameInput) nameInput.value = product.name || "";
       if (description) description.value = product.description || "";
       if (price) price.value = trimNumber(product.unit_price || 0);
-
-      var manualCheck = row.querySelector(".js-iva-manual");
-      var rateInput = row.querySelector(".js-iva");
-      if (manualCheck && rateInput) {
-        var isManual = product.iva_mode === "manual";
-        manualCheck.checked = isManual;
-        rateInput.disabled = !isManual;
-        rateInput.value = isManual && product.iva_rate !== null && product.iva_rate !== undefined
-          ? trimNumber(product.iva_rate)
-          : "";
-      }
       recalc();
     }
 

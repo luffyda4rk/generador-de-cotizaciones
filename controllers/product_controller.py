@@ -29,6 +29,7 @@ def new():
     return render_template(
         "products/form.html",
         product=None,
+        categories=product_model.list_categories(),
         next=request.args.get("next") or "",
     )
 
@@ -51,7 +52,12 @@ def edit(product_id: int):
     product = product_model.get_product(product_id)
     if product is None:
         abort(404)
-    return render_template("products/form.html", product=product, next="")
+    return render_template(
+        "products/form.html",
+        product=product,
+        categories=product_model.list_categories(),
+        next="",
+    )
 
 
 @bp.post("/<int:product_id>/editar")

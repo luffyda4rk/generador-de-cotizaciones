@@ -182,13 +182,6 @@ def build_document(quote: dict[str, Any], company: dict[str, Any]) -> dict[str, 
     ]
     if discount_total > 0:
         total_rows.append({"label": "Descuento", "value": f"- {money(discount_total, currency)}"})
-    if totals.get("has_transport"):
-        total_rows.append(
-            {
-                "label": "Transporte (exento)",
-                "value": money(totals["transport"], currency),
-            }
-        )
     total_rows.append(
         {
             "label": f"IVA ({percent(totals['iva_rate'])})"
@@ -197,9 +190,32 @@ def build_document(quote: dict[str, Any], company: dict[str, Any]) -> dict[str, 
             "value": money(totals["iva_total"], currency),
         }
     )
+    if totals.get("has_transport"):
+        total_rows.append(
+            {
+                "label": "Transporte (sin IVA)",
+                "value": money(totals["transport"], currency),
+            }
+        )
 
     terms_raw = (quote.get("terms") or "").strip()
     terms_lines = [line.strip() for line in terms_raw.splitlines() if line.strip()]
+
+    transport_note = (quote.get("transport_note") or "").strip()
+    transport_condition = ""
+    if totals.get("has_transport"):
+        transport_condition = "Servicio adicional no incluido en la factura electrónica."
+        if transport_note:
+            transport_condition = f"{transport_note}. {transport_condition}"
+
+    conditions = [
+        {"label": "Forma de pago", "value": quote.get("payment_terms") or ""},
+        {"label": "Tiempo de entrega", "value": quote.get("delivery_time") or ""},
+        {"label": "Transporte", "value": transport_condition},
+        {"label": "Validez de la oferta", "value": fmt_date(quote.get("valid_until"))},
+        {"label": "Ubicación", "value": quote.get("location") or "—"},
+    ]
+    conditions = [row for row in conditions if row["value"]]
 
     logo_abs = files.abs_upload_path(company.get("logo_path"))
     watermark = None
@@ -219,6 +235,7 @@ def build_document(quote: dict[str, Any], company: dict[str, Any]) -> dict[str, 
         "has_discounts": has_discounts,
         "totals": totals,
         "total_rows": total_rows,
+        "conditions": conditions,
         "transport_included": bool(quote.get("transport_included")),
         "transport_amount": totals.get("transport", 0),
         "transport_note": (quote.get("transport_note") or "").strip(),
