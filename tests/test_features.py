@@ -102,9 +102,9 @@ def main() -> None:
         html = response.get_data(as_text=True)
         assert response.status_code == 200
         assert "Empresa Dos S.A.S." in html
-        assert "Transporte (sin IVA)" in html
+        assert "<td>Transporte</td>" in html
         assert "no incluido en la factura electrónica" in html
-        assert html.find("IVA (") < html.find("Transporte (sin IVA)")
+        assert html.find("IVA (") < html.find("<td>Transporte</td>")
         # El estado es interno: no debe salir en el documento enviado al cliente.
         doc_html = html.split('<article class="doc">', 1)[-1]
         assert "· Borrador" not in doc_html

@@ -29,9 +29,9 @@ Vista – Controlador** y está construida con **Flask + SQLite**, **ReportLab**
   `Proyecto_Productos`.
 - **Varias empresas emisoras**: guarda dos o más empresas con su propio NIT,
   dirección, logo, colores y textos; elige cuál emite cada cotización.
-- **Transporte sin IVA**: campo opcional con valor y detalle. Se suma al total,
-  no entra en la base gravable y no genera IVA. Su nota aparece en las
-  condiciones comerciales y aclara que no se incluye en la factura electrónica.
+- **Transporte**: campo opcional con valor y detalle. Se suma al total, no
+  entra en la base gravable y no genera IVA. Su nota aparece en las condiciones
+  comerciales y aclara que no se incluye en la factura electrónica.
 - **Cuadro claro**: producto, cantidad, valor unitario, IVA y total; la
   columna de descuento solo aparece cuando algún ítem tiene descuento.
 - **Detalle de la propuesta** debajo del cuadro, con la descripción de cada
@@ -164,8 +164,8 @@ entorno virtual, aunque tengas varias versiones instaladas.
 - Descuento global = `subtotal × % descuento global`.
 - Base gravable = `subtotal − descuento global`.
 - IVA total = `base gravable × tarifa efectiva ponderada`.
-- Transporte = valor adicional **sin IVA**: no recibe descuento global ni
-  genera IVA; se muestra después del IVA y antes del total.
+- Transporte = valor adicional: no recibe descuento global ni genera IVA; se
+  muestra después del IVA y antes del total.
 - Total = `base gravable + IVA + transporte`.
 
 El servidor recalcula todo al guardar (no confía en los valores del

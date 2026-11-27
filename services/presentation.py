@@ -193,7 +193,7 @@ def build_document(quote: dict[str, Any], company: dict[str, Any]) -> dict[str, 
     if totals.get("has_transport"):
         total_rows.append(
             {
-                "label": "Transporte (sin IVA)",
+                "label": "Transporte",
                 "value": money(totals["transport"], currency),
             }
         )

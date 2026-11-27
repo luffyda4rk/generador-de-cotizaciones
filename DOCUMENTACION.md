@@ -138,7 +138,7 @@ Si el puerto está ocupado, cambia el puerto en `app.py`.
   - Descuento (%) (opcional).
   - IVA: automático (global 19% o IVA personalizado) o manual por línea.
   - Total por línea calculado en tiempo real.
-- **Transporte (sin IVA):** casilla para activarlo, valor y detalle. Se suma al
+- **Transporte:** casilla para activarlo, valor y detalle. Se suma al
   total, no recibe descuento global y no genera IVA. En las condiciones
   comerciales se aclara que es un servicio adicional no incluido en la factura
   electrónica. En el resumen aparece después del IVA y antes del total.
