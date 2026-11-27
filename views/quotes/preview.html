@@ -184,6 +184,7 @@
           <dl class="doc-conditions">
             {% if doc.payment_terms %}<div><dt>Forma de pago</dt><dd>{{ doc.payment_terms }}</dd></div>{% endif %}
             {% if doc.delivery_time %}<div><dt>Tiempo de entrega</dt><dd>{{ doc.delivery_time }}</dd></div>{% endif %}
+            {% if doc.has_transport %}<div><dt>Transporte (exento)</dt><dd>{{ doc.transport_note or 'Incluido' }} · {{ doc.transport_amount|money(doc.currency) }}</dd></div>{% endif %}
             <div><dt>Validez de la oferta</dt><dd>{{ doc.valid_until }}</dd></div>
             <div><dt>Ubicación</dt><dd>{{ doc.location }}</dd></div>
           </dl>

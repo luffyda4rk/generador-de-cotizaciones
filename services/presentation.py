@@ -129,11 +129,13 @@ def build_document(quote: dict[str, Any], company: dict[str, Any]) -> dict[str, 
     currency = (quote.get("currency") or company.get("currency") or "COP").upper()
     meta_currency = CURRENCIES.get(currency, CURRENCIES["COP"])
     stored_items = quote.get("items", [])
+    transport_amount = quote.get("transport_amount") if quote.get("transport_included") else 0
 
     items, totals = calc.compute(
         stored_items,
         global_discount=quote.get("global_discount") or 0,
         default_iva=quote.get("iva_rate", company.get("default_iva", 19)),
+        transport=transport_amount,
     )
 
     item_rows: list[dict[str, Any]] = []
@@ -180,6 +182,13 @@ def build_document(quote: dict[str, Any], company: dict[str, Any]) -> dict[str, 
     ]
     if discount_total > 0:
         total_rows.append({"label": "Descuento", "value": f"- {money(discount_total, currency)}"})
+    if totals.get("has_transport"):
+        total_rows.append(
+            {
+                "label": "Transporte (exento)",
+                "value": money(totals["transport"], currency),
+            }
+        )
     total_rows.append(
         {
             "label": f"IVA ({percent(totals['iva_rate'])})"
@@ -210,6 +219,10 @@ def build_document(quote: dict[str, Any], company: dict[str, Any]) -> dict[str, 
         "has_discounts": has_discounts,
         "totals": totals,
         "total_rows": total_rows,
+        "transport_included": bool(quote.get("transport_included")),
+        "transport_amount": totals.get("transport", 0),
+        "transport_note": (quote.get("transport_note") or "").strip(),
+        "has_transport": totals.get("has_transport", False),
         "total_display": money(totals["total"], currency),
         "money": lambda value: money(value, currency),
         "client_fields": _client_fields(quote),

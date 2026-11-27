@@ -10,15 +10,55 @@
 {% endblock %}
 
 {% block content %}
+  <section class="card company-switcher">
+    <div class="company-switcher-head">
+      <div>
+        <h3>Empresas emisoras</h3>
+        <p>Guarda varias empresas y selecciona cuál emite cada cotización.</p>
+      </div>
+      <form class="company-create" method="post" action="{{ url_for('settings.create_company') }}">
+        <input type="text" name="name" placeholder="Nombre de la nueva empresa" required maxlength="120">
+        <button class="btn btn-ghost btn-small" type="submit">+ Agregar empresa</button>
+      </form>
+    </div>
+
+    <div class="company-tabs">
+      {% for c in companies %}
+        <a class="company-tab {{ 'active' if c.id == selected_company_id }}" href="{{ url_for('settings.index', empresa=c.id) }}">
+          <span>
+            <strong>{{ c.name }}</strong>
+            {% if c.nit %}<small>{{ c.nit }}</small>{% endif %}
+          </span>
+          {% if c.is_default %}<em>Predeterminada</em>{% endif %}
+        </a>
+      {% endfor %}
+    </div>
+
+    <div class="company-actions">
+      {% if not company.is_default %}
+        <form method="post" action="{{ url_for('settings.make_default', company_id=company.id) }}">
+          <button class="btn btn-ghost btn-small" type="submit">Marcar como predeterminada</button>
+        </form>
+      {% endif %}
+      {% if companies|length > 1 %}
+        <form method="post" action="{{ url_for('settings.delete_company', company_id=company.id) }}" data-confirm="¿Eliminar la empresa «{{ company.name }}»? Sus cotizaciones usarán la empresa predeterminada.">
+          <button class="btn btn-danger-ghost btn-small" type="submit">Eliminar empresa</button>
+        </form>
+      {% endif %}
+      <span class="hint">Editando: <strong>{{ company.name }}</strong></span>
+    </div>
+  </section>
+
   <form id="settings-form" method="post" action="{{ url_for('settings.save') }}" enctype="multipart/form-data" class="settings-layout">
+    <input type="hidden" name="company_id" value="{{ company.id }}">
     <div class="settings-main">
 
       <section class="card form-card">
         <div class="section-head">
           <span class="section-badge">01</span>
           <div>
-            <h3>Datos de la empresa</h3>
-            <p>Aparecerán en el encabezado y pie de cada cotización.</p>
+            <h3>Datos de {{ company.name }}</h3>
+            <p>Aparecerán en el encabezado y pie de las cotizaciones emitidas por esta empresa.</p>
           </div>
         </div>
         <div class="form-grid cols-3">

@@ -22,6 +22,13 @@ Vista – Controlador** y está construida con **Flask + SQLite**, **ReportLab**
 - **Cantidad de ítem**: el campo del formulario exige números enteros ≥ 1.
 - **Ítems flexibles**: imagen opcional, nombre, descripción, destino
   (cliente o cuenta/área), precio unitario, cantidad, descuento e IVA.
+- **Catálogo de productos**: guarda productos y servicios con SKU, categoría,
+  precio e IVA para seleccionarlos y autocompletar los ítems de la cotización.
+  El SKU queda listo para una futura conexión con `Proyecto_Productos`.
+- **Varias empresas emisoras**: guarda dos o más empresas con su propio NIT,
+  dirección, logo, colores y textos; elige cuál emite cada cotización.
+- **Transporte exento de IVA**: campo opcional con valor y detalle. Se suma al
+  total, no entra en la base gravable y siempre queda exento.
 - **Cuadro claro**: producto, cantidad, valor unitario, IVA y total; la
   columna de descuento solo aparece cuando algún ítem tiene descuento.
 - **Detalle de la propuesta** debajo del cuadro, con la descripción de cada
@@ -52,19 +59,22 @@ Proyecto_Cotizador/
 ├── models/                    # MODELO: SQLite y persistencia
 │   ├── database.py            #   conexión, esquema, utilidades
 │   ├── quote.py               #   cotizaciones e ítems
+│   ├── product.py             #   catálogo de productos
 │   ├── client.py              #   clientes
 │   ├── seller.py              #   vendedores / asesores
-│   └── company.py             #   empresa / marca
+│   └── company.py             #   empresas emisoras / marca
 ├── views/                     # VISTA: plantillas Jinja2
 │   ├── base.html
 │   ├── dashboard.html
 │   ├── quotes/                #   formulario y vista previa A4
+│   ├── products/              #   catálogo de productos
 │   ├── clients/
 │   ├── sellers/
 │   └── settings.html
 ├── controllers/               # CONTROLADOR: rutas Flask
 │   ├── main_controller.py
 │   ├── quote_controller.py
+│   ├── product_controller.py
 │   ├── client_controller.py
 │   ├── seller_controller.py
 │   └── settings_controller.py
@@ -86,37 +96,61 @@ Proyecto_Cotizador/
 
 Requiere Python 3.10 o superior.
 
+**Forma recomendada (crea el entorno virtual e instala todo):**
+
+```bash
+# Linux / macOS
+cd Proyecto_Cotizador
+./install.sh
+```
+
+```bat
+:: Windows
+cd Proyecto_Cotizador
+install.bat
+```
+
+El instalador crea `.venv`, instala las dependencias, verifica que Flask,
+python-docx, ReportLab y Pillow funcionen y carga los datos de ejemplo.
+
+**Instalación manual:**
+
 ```bash
 cd Proyecto_Cotizador
-
-# Opción A: entorno virtual (recomendado)
 python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-
-# Opción B: instalación de usuario (si no tienes python3-venv)
-pip install --user --break-system-packages -r requirements.txt
+source .venv/bin/activate      # Windows: .venv\Scripts\activate
+python -m pip install -r requirements.txt
 ```
+
+> No uses el `python` global para abrir `app.py` si instalaste en `.venv`:
+> eso produce `ModuleNotFoundError: No module named 'flask'`. Usa `run.bat` /
+> `run.sh` o `.venv/bin/python app.py`.
 
 ## Ejecución
 
 ```bash
-python3 app.py
+# Linux / macOS
+./run.sh
 ```
 
-Abre <http://127.0.0.1:5000>.
+```bat
+:: Windows
+run.bat
+```
+
+Abre <http://127.0.0.1:5000>. `run.bat` y `run.sh` usan siempre el Python del
+entorno virtual, aunque tengas varias versiones instaladas.
 
 ## Primeros pasos
 
 1. Entra a **Configuración y marca**.
-2. Escribe los datos de tu empresa, sube el **logo** y, si quieres, la **marca
-   de agua**.
-3. Ajusta el ancho del logo (mm), el tamaño de la marca de agua, su opacidad
-   (7 % sugerido) y la inclinación.
-4. Define el prefijo del consecutivo, el IVA por defecto, la moneda, el
-   mensaje de bienvenida y los textos legales.
-5. Registra tus **clientes** y **vendedores** para reutilizarlos.
-6. Crea tu primera cotización y descárgala en **PDF** o **Word**.
+2. Agrega y configura tus **empresas emisoras** (nombre, NIT, dirección, logo,
+   colores y textos). Puedes tener dos o más y marcar una como predeterminada.
+3. Registra tus **productos** en el catálogo para reutilizarlos en las
+   cotizaciones.
+4. Registra tus **clientes** y **vendedores** para reutilizarlos.
+5. Crea tu primera cotización, elige la empresa que emite, agrega ítems y, si
+   aplica, activa el **transporte**. Descárgala en **PDF** o **Word**.
 
 ## Reglas de cálculo
 
@@ -127,7 +161,9 @@ Abre <http://127.0.0.1:5000>.
 - Descuento global = `subtotal × % descuento global`.
 - Base gravable = `subtotal − descuento global`.
 - IVA total = `base gravable × tarifa efectiva ponderada`.
-- Total = `base gravable + IVA`.
+- Transporte = valor adicional **exento**: no recibe descuento global ni genera
+  IVA.
+- Total = `base gravable + IVA + transporte`.
 
 El servidor recalcula todo al guardar (no confía en los valores del
 navegador) y los importes se almacenan con dos decimales.

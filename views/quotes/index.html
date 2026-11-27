@@ -50,7 +50,7 @@
               <tr>
                 <td>
                   <a class="cell-link" href="{{ url_for('quotes.preview', quote_id=q.id) }}">{{ q.number }}</a>
-                  <small class="cell-muted">{{ q.currency }}</small>
+                  <small class="cell-muted">{{ q.currency }}{% if q.company_name %} · {{ q.company_name }}{% endif %}</small>
                 </td>
                 <td>
                   <span class="cell-strong">{{ q.client_name }}</span>

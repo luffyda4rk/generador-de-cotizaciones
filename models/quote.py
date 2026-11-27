@@ -22,6 +22,7 @@ QUOTE_FIELDS = (
     "number",
     "issue_date",
     "valid_until",
+    "company_id",
     "client_id",
     "seller_id",
     "client_type",
@@ -40,6 +41,9 @@ QUOTE_FIELDS = (
     "currency",
     "iva_rate",
     "global_discount",
+    "transport_included",
+    "transport_amount",
+    "transport_note",
     "notes",
     "terms",
     "payment_terms",
@@ -55,6 +59,7 @@ QUOTE_FIELDS = (
 
 ITEM_FIELDS = (
     "position",
+    "product_id",
     "image_path",
     "name",
     "description",
@@ -104,19 +109,22 @@ def list_quotes(
     status: str | None = None,
     limit: int | None = None,
 ) -> list[dict[str, Any]]:
-    sql = "SELECT * FROM quotes WHERE 1 = 1"
+    sql = (
+        "SELECT q.*, c.name AS company_name FROM quotes q "
+        "LEFT JOIN companies c ON c.id = q.company_id WHERE 1 = 1"
+    )
     params: list[Any] = []
     if query:
         like = f"%{query.strip()}%"
         sql += (
-            " AND (number LIKE ? OR client_name LIKE ? OR location LIKE ?"
-            " OR seller_name LIKE ?)"
+            " AND (q.number LIKE ? OR q.client_name LIKE ? OR q.location LIKE ?"
+            " OR q.seller_name LIKE ?)"
         )
         params.extend([like, like, like, like])
     if status and status in STATUSES:
-        sql += " AND status = ?"
+        sql += " AND q.status = ?"
         params.append(status)
-    sql += " ORDER BY issue_date DESC, id DESC"
+    sql += " ORDER BY q.issue_date DESC, q.id DESC"
     if limit:
         sql += " LIMIT ?"
         params.append(limit)
@@ -124,12 +132,21 @@ def list_quotes(
     return dict_rows(rows)
 
 
-def generate_number(prefix: str | None = None) -> tuple[str, int]:
+def generate_number(
+    prefix: str | None = None, company_id: int | None = None
+) -> tuple[str, int]:
     """Genera el siguiente número consecutivo y el contador a persistir."""
     db = get_db()
-    company = db.execute(
-        "SELECT quote_prefix, quote_counter FROM company WHERE id = 1"
-    ).fetchone()
+    if company_id:
+        company = db.execute(
+            "SELECT quote_prefix, quote_counter FROM companies WHERE id = ?",
+            (company_id,),
+        ).fetchone()
+    else:
+        company = db.execute(
+            "SELECT quote_prefix, quote_counter FROM companies "
+            "WHERE is_default = 1 ORDER BY id LIMIT 1"
+        ).fetchone()
     prefix = (prefix or (company["quote_prefix"] if company else "COT") or "COT").strip()
     counter = int(company["quote_counter"] if company else 1)
     year = date.today().year
@@ -143,11 +160,19 @@ def generate_number(prefix: str | None = None) -> tuple[str, int]:
         counter += 1
 
 
-def bump_counter(next_value: int) -> None:
+def bump_counter(next_value: int, company_id: int | None = None) -> None:
     db = get_db()
-    db.execute(
-        "UPDATE company SET quote_counter = ? WHERE id = 1", (next_value,)
-    )
+    if company_id:
+        db.execute(
+            "UPDATE companies SET quote_counter = ? WHERE id = ?",
+            (next_value, company_id),
+        )
+    else:
+        db.execute(
+            "UPDATE companies SET quote_counter = ? WHERE id = ("
+            "SELECT id FROM companies WHERE is_default = 1 ORDER BY id LIMIT 1)",
+            (next_value,),
+        )
     db.commit()
 
 
@@ -214,9 +239,14 @@ def duplicate_quote(quote_id: int) -> int | None:
     source = get_quote(quote_id)
     if source is None:
         return None
-    number, counter = generate_number()
+    company_id = source.get("company_id")
+    number, counter = generate_number(company_id=company_id)
     company = get_db().execute(
-        "SELECT default_validity_days FROM company WHERE id = 1"
+        "SELECT default_validity_days FROM companies WHERE id = ?",
+        (company_id,),
+    ).fetchone() if company_id else get_db().execute(
+        "SELECT default_validity_days FROM companies "
+        "WHERE is_default = 1 ORDER BY id LIMIT 1"
     ).fetchone()
     validity_days = int(company["default_validity_days"] or 15) if company else 15
     data = {key: source.get(key) for key in QUOTE_FIELDS}
@@ -232,7 +262,7 @@ def duplicate_quote(quote_id: int) -> int | None:
     for item in source["items"]:
         items.append({key: item.get(key) for key in ITEM_FIELDS})
     new_id = create_quote(data, items)
-    bump_counter(counter + 1)
+    bump_counter(counter + 1, company_id)
     return new_id
 
 

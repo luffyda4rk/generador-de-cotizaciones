@@ -14,6 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from app import create_app  # noqa: E402
 from models import client as client_model
 from models import company as company_model
+from models import product as product_model
 from models import quote as quote_model
 from models import seller as seller_model
 from services import calc
@@ -23,6 +24,55 @@ def seed() -> None:
     app = create_app()
     with app.app_context():
         company = company_model.get_company()
+
+        if company_model.count_companies() <= 1:
+            company_model.create_company(
+                {
+                    "name": "Comercializadora Andina S.A.S.",
+                    "nit": "NIT 901.555.222-1",
+                    "address": "Carrera 43A # 18-95",
+                    "city": "Medellín, Colombia",
+                    "phone": "+57 604 555 0202",
+                    "email": "comercial@andina-ejemplo.co",
+                    "website": "www.andina-ejemplo.co",
+                    "primary_color": "#1F5F4A",
+                    "accent_color": "#D9A441",
+                    "default_terms": (
+                        "1. Precios sujetos a cambios sin previo aviso.\n"
+                        "2. Documento informativo hasta la aprobación escrita."
+                    ),
+                }
+            )
+
+        catalog = [
+            {
+                "sku": "SRV-CLOUD-01",
+                "name": "Servidor Cloud x1",
+                "description": "Quad core, 16 GB RAM, 2 TB SSD NVMe, SSH 24/7.",
+                "category": "Infraestructura",
+                "unit_price": 850000,
+                "iva_mode": "auto",
+            },
+            {
+                "sku": "BKP-365",
+                "name": "Backup365",
+                "description": "Cifrado end-to-end, rotación diaria de copias.",
+                "category": "Licencias",
+                "unit_price": 35500,
+                "iva_mode": "auto",
+            },
+            {
+                "sku": "LIC-WEB-12",
+                "name": "Licencia Web x1",
+                "description": "Acceso ilimitado a plataforma por 12 meses.",
+                "category": "Licencias",
+                "unit_price": 1200000,
+                "iva_mode": "manual",
+                "iva_rate": 5,
+            },
+        ]
+        for sample in catalog:
+            product_model.create_product(sample)
 
         client_juridico = client_model.create_client(
             {
@@ -99,16 +149,19 @@ def seed() -> None:
             },
         ]
 
-        enriched, totals = calc.compute(items, 7, 19)
+        enriched, totals = calc.compute(items, 7, 19, transport=45000)
         for item in enriched:
             item["iva_rate"] = item.get("iva_rate_effective")
 
-        number, counter = quote_model.generate_number(company.get("quote_prefix") or "COT")
+        number, counter = quote_model.generate_number(
+            company.get("quote_prefix") or "COT", company_id=company.get("id")
+        )
         quote = quote_model.create_quote(
             {
                 "number": number,
                 "issue_date": today.isoformat(),
                 "valid_until": (today + timedelta(days=15)).isoformat(),
+                "company_id": company.get("id"),
                 "client_id": client_juridico,
                 "seller_id": seller,
                 "client_type": "juridica",
@@ -127,7 +180,10 @@ def seed() -> None:
                 "currency": company.get("currency") or "COP",
                 "iva_rate": 19,
                 "global_discount": 7,
-                "notes": "Datos de ejemplo: cotización con IVA mixto y descuentos.",
+                "transport_included": 1,
+                "transport_amount": 45000,
+                "transport_note": "Flete a Bogotá D.C.",
+                "notes": "Datos de ejemplo: cotización con IVA mixto, descuentos y transporte exento.",
                 "terms": (
                     "1. Los precios expresados en la moneda señalada pueden sufrir cambios.\n"
                     "2. Esta cotización es documento informativo hasta su aprobación.\n"
@@ -145,7 +201,7 @@ def seed() -> None:
             },
             enriched,
         )
-        quote_model.bump_counter(counter + 1)
+        quote_model.bump_counter(counter + 1, company.get("id"))
 
         print("clientes de prueba:")
         print(f"  1. {client_model.get_client(client_juridico)['name']} (jurídica)")

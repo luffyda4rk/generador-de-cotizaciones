@@ -8,14 +8,42 @@ Arquitectura MVC:
 """
 from __future__ import annotations
 
+import importlib.util
+import sys
 from datetime import date
 from pathlib import Path
+
+REQUIRED_MODULES = {
+    "flask": "Flask",
+    "docx": "python-docx",
+    "reportlab": "reportlab",
+    "PIL": "Pillow",
+}
+_missing = [
+    package
+    for module, package in REQUIRED_MODULES.items()
+    if importlib.util.find_spec(module) is None
+]
+if _missing:
+    print("No se encontraron las dependencias necesarias:")
+    for package in _missing:
+        print(f"  - {package}")
+    print()
+    print("Ejecuta el instalador incluido antes de abrir la aplicación:")
+    print("  Windows:  install.bat")
+    print("  Linux/macOS:  ./install.sh")
+    print()
+    print("Luego inicia con:")
+    print("  Windows:  run.bat")
+    print("  Linux/macOS:  ./run.sh")
+    sys.exit(1)
 
 from flask import Flask, render_template
 
 from config import BASE_DIR, Config
 from controllers.client_controller import bp as clients_bp
 from controllers.main_controller import bp as main_bp
+from controllers.product_controller import bp as products_bp
 from controllers.quote_controller import bp as quotes_bp
 from controllers.seller_controller import bp as sellers_bp
 from controllers.settings_controller import bp as settings_bp
@@ -41,6 +69,7 @@ def create_app(config_object=Config) -> Flask:
 
     app.register_blueprint(main_bp)
     app.register_blueprint(quotes_bp)
+    app.register_blueprint(products_bp)
     app.register_blueprint(clients_bp)
     app.register_blueprint(sellers_bp)
     app.register_blueprint(settings_bp)

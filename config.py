@@ -12,9 +12,13 @@ class Config:
 
     SECRET_KEY = os.environ.get("COTIZADOR_SECRET_KEY", "cotizador-local-dev-key")
 
-    DATABASE = str(BASE_DIR / "data" / "cotizador.db")
+    DATABASE = os.environ.get(
+        "COTIZADOR_DB", str(BASE_DIR / "data" / "cotizador.db")
+    )
 
-    UPLOAD_ROOT = BASE_DIR / "static" / "uploads"
+    UPLOAD_ROOT = os.environ.get(
+        "COTIZADOR_UPLOADS", str(BASE_DIR / "static" / "uploads")
+    )
     UPLOAD_SUBDIRS = ("branding", "items", "cache")
 
     MAX_CONTENT_LENGTH = 12 * 1024 * 1024  # 12 MB por formulario

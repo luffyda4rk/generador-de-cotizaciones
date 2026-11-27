@@ -18,6 +18,7 @@
 {% set form_action = url_for('quotes.save', quote_id=quote.id) if not is_new else url_for('quotes.save') %}
 <form id="quote-form" class="quote-layout" method="post" action="{{ form_action }}" enctype="multipart/form-data"
       data-currency="{{ quote.currency }}" data-default-iva="{{ quote.iva_rate }}" data-today="{{ today_iso }}"
+      data-is-new="{{ '1' if is_new else '0' }}"
       data-uploads="{{ url_for('static', filename='uploads/') }}">
   <div class="quote-main">
 
@@ -31,6 +32,15 @@
       </div>
 
       <div class="form-grid cols-3">
+        <div class="field span-3">
+          <label for="company-select">Empresa que emite la cotización</label>
+          <select id="company-select" name="company_id">
+            {% for c in companies %}
+              <option value="{{ c.id }}" {{ 'selected' if quote.company_id == c.id }}>{{ c.name }}{% if c.nit %} · {{ c.nit }}{% endif %}{% if c.is_default %} (predeterminada){% endif %}</option>
+            {% endfor %}
+          </select>
+          <small class="hint">Cada empresa guarda su propio logo, colores y datos. <a class="link-inline" href="{{ url_for('settings.index') }}">Configurar empresas</a>.</small>
+        </div>
         <div class="field">
           <label for="number">Número de cotización</label>
           <input type="text" id="number" name="number" value="{{ quote.number }}" maxlength="40">
@@ -243,12 +253,34 @@
         </div>
       </div>
 
+      <div class="transport-box">
+        <label class="check check-tiny">
+          <input type="checkbox" id="transport-included" name="transport_included" {{ 'checked' if quote.transport_included }}>
+          Incluir transporte (exento de IVA)
+        </label>
+        <div class="form-grid cols-2 mt-1" id="transport-fields" {{ '' if quote.transport_included else 'hidden' }}>
+          <div class="field">
+            <label for="transport-amount">Valor del transporte</label>
+            <div class="input-money">
+              <span class="js-currency-symbol">$</span>
+              <input type="number" id="transport-amount" name="transport_amount" min="0" step="0.01" value="{{ '%g'|format(quote.transport_amount or 0) }}" class="js-transport-amount">
+            </div>
+          </div>
+          <div class="field">
+            <label for="transport-note">Detalle</label>
+            <input type="text" id="transport-note" name="transport_note" value="{{ quote.transport_note }}" placeholder="Ej. Flete a Medellín">
+          </div>
+        </div>
+        <small class="hint">El transporte se suma al total y no genera IVA.</small>
+      </div>
+
       <div class="summary-lines">
         <div class="summary-row" id="row-gross" hidden><span>Subtotal bruto</span><strong id="sum-gross">—</strong></div>
         <div class="summary-row" id="row-item-discounts" hidden><span>Descuento ítems</span><strong id="sum-item-discounts">—</strong></div>
         <div class="summary-row"><span>Subtotal</span><strong id="sum-subtotal">—</strong></div>
         <div class="summary-row" id="row-global-discount" hidden><span>Descuento global</span><strong id="sum-global-discount">—</strong></div>
         <div class="summary-row"><span>Base gravable</span><strong id="sum-taxable">—</strong></div>
+        <div class="summary-row" id="row-transport" hidden><span>Transporte (exento)</span><strong id="sum-transport">—</strong></div>
         <div class="summary-row"><span>IVA <em id="sum-iva-rate">19%</em></span><strong id="sum-iva">—</strong></div>
       </div>
 
@@ -292,6 +324,13 @@
       </div>
       <div class="item-fields">
         <div class="field span-2">
+          <label>Producto guardado</label>
+          <select name="item_product_id___UID__" class="js-product-select">
+            <option value="">— Escribir manualmente —</option>
+          </select>
+          <small class="hint"><a class="link-inline" href="{{ url_for('products.new', next='quote') }}" target="_blank" rel="noopener">+ Guardar producto en el catálogo</a></small>
+        </div>
+        <div class="field span-2">
           <label>Producto o servicio <span class="req">*</span></label>
           <input type="text" name="item_name___UID__" required placeholder="Ej. Licencia anual, servicio de instalación…">
         </div>
@@ -333,6 +372,7 @@
 </template>
 
 <script type="application/json" id="quote-data">{{ quote|tojson }}</script>
+<script type="application/json" id="products-data">{{ products|tojson }}</script>
 {% endblock %}
 
 {% block scripts %}

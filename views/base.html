@@ -37,6 +37,9 @@
       <a class="nav-item {{ 'active' if request.endpoint in ['quotes.new', 'quotes.edit'] }}" href="{{ url_for('quotes.new') }}">
         {{ icon('plus') }} <span>Nueva cotización</span>
       </a>
+      <a class="nav-item {{ 'active' if request.endpoint and request.endpoint.startswith('products.') }}" href="{{ url_for('products.index') }}">
+        {{ icon('box') }} <span>Productos</span>
+      </a>
       <a class="nav-item {{ 'active' if request.endpoint and request.endpoint.startswith('clients.') }}" href="{{ url_for('clients.index') }}">
         {{ icon('users') }} <span>Clientes</span>
       </a>

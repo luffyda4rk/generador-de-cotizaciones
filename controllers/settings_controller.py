@@ -1,4 +1,4 @@
-"""Controlador de configuración de la empresa y la marca."""
+"""Controlador de configuración de las empresas emisoras y la marca."""
 from __future__ import annotations
 
 import re
@@ -6,8 +6,10 @@ from pathlib import Path
 
 from flask import (
     Blueprint,
+    abort,
     current_app,
     flash,
+    jsonify,
     redirect,
     render_template,
     request,
@@ -15,6 +17,7 @@ from flask import (
 )
 
 from models import company as company_model
+from models import quote as quote_model
 from models.database import (
     DEFAULT_DELIVERY_TIME,
     DEFAULT_FOOTER,
@@ -56,9 +59,24 @@ def _clamp_int(value, minimum: int, maximum: int, fallback: int) -> int:
     return max(minimum, min(maximum, number))
 
 
+def _cleanup_company_assets(company: dict) -> None:
+    """Borra los archivos de una empresa solo si ninguna otra los usa."""
+    remaining = company_model.list_companies()
+    for field in ("logo_path", "watermark_path"):
+        relative = company.get(field)
+        if not relative:
+            continue
+        if any(other.get(field) == relative for other in remaining):
+            continue
+        file_service.delete_upload(relative)
+
+
 @bp.get("/")
 def index():
-    company = company_model.get_company()
+    selected_id = request.args.get("empresa", type=int)
+    company = company_model.get_company(selected_id)
+    if not company:
+        abort(404)
     watermark_url = None
     asset = brand.watermark_asset(company)
     if asset:
@@ -73,6 +91,8 @@ def index():
     return render_template(
         "settings.html",
         company=company,
+        companies=company_model.list_companies(),
+        selected_company_id=company.get("id"),
         watermark_url=watermark_url,
         watermark_px=(asset[1], asset[2]) if asset else None,
         defaults={
@@ -87,7 +107,11 @@ def index():
 
 @bp.post("/")
 def save():
-    company = company_model.get_company()
+    company_id = request.form.get("company_id", type=int) or company_model.get_default_company_id()
+    company = company_model.get_company(company_id)
+    if not company:
+        abort(404)
+    company_id = company.get("id")
     form = request.form
 
     logo_path = company.get("logo_path")
@@ -157,6 +181,52 @@ def save():
         "footer_note": (form.get("footer_note") or "").strip(),
     }
 
-    company_model.update_company(data)
-    flash("Configuración guardada correctamente.", "success")
-    return redirect(url_for("settings.index"))
+    company_model.update_company(company_id, data)
+    flash("Configuración de la empresa guardada correctamente.", "success")
+    return redirect(url_for("settings.index", empresa=company_id))
+
+
+@bp.get("/api/empresas/<int:company_id>/consecutivo")
+def api_next_number(company_id: int):
+    """Siguiente número consecutivo de una empresa (para el formulario)."""
+    company = company_model.get_company(company_id)
+    if not company or company.get("id") != company_id:
+        return jsonify({"error": "not_found"}), 404
+    number, counter = quote_model.generate_number(
+        company.get("quote_prefix") or "COT", company_id=company_id
+    )
+    return jsonify({"number": number, "counter": counter})
+
+
+@bp.post("/empresas/nueva")
+def create_company():
+    name = (request.form.get("name") or "").strip() or "Nueva empresa"
+    company_id = company_model.create_company({"name": name})
+    flash(
+        f"Empresa «{name}» creada. Completa sus datos y guárdalos.",
+        "success",
+    )
+    return redirect(url_for("settings.index", empresa=company_id))
+
+
+@bp.post("/empresas/<int:company_id>/predeterminada")
+def make_default(company_id: int):
+    company = company_model.get_company(company_id)
+    if not company or company.get("id") != company_id:
+        abort(404)
+    if company_model.set_default_company(company_id):
+        flash(f"«{company.get('name')}» es ahora la empresa predeterminada.", "success")
+    return redirect(url_for("settings.index", empresa=company_id))
+
+
+@bp.post("/empresas/<int:company_id>/eliminar")
+def delete_company(company_id: int):
+    company = company_model.get_company(company_id)
+    if not company or company.get("id") != company_id:
+        abort(404)
+    if company_model.delete_company(company_id):
+        _cleanup_company_assets(company)
+        flash("Empresa eliminada. Sus cotizaciones usarán la empresa predeterminada.", "success")
+        return redirect(url_for("settings.index"))
+    flash("No se puede eliminar la única empresa emisora.", "error")
+    return redirect(url_for("settings.index", empresa=company_id))

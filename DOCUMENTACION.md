@@ -16,37 +16,59 @@
 
 ## 2. Instalación paso a paso
 
-### Linux/macOS (incluye venv)
+### Forma recomendada
+
+```bash
+# Linux / macOS
+cd Proyecto_Cotizador
+./install.sh
+./run.sh
+```
+
+```bat
+:: Windows
+cd Proyecto_Cotizador
+install.bat
+run.bat
+```
+
+- `install.sh` / `install.bat` crean `.venv`, instalan las dependencias y
+  verifican Flask, python-docx, ReportLab y Pillow.
+- `run.sh` / `run.bat` siempre usan el Python de `.venv`.
+
+### Linux/macOS manual
 
 ```bash
 cd Proyecto_Cotizador
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
-python3 app.py
+python -m pip install -r requirements.txt
+.venv/bin/python app.py
 ```
 
-Si `python3 -m venv` no existe, alternativa sin venv:
-
-```bash
-pip install --user --break-system-packages -r requirements.txt
-python3 app.py
-```
-
-### Windows
+### Windows manual
 
 ```powershell
 cd Proyecto_Cotizador
-python -m venv venv
-venv\Scripts\activate
-pip install -r requirements.txt
-python app.py
+py -3 -m venv .venv
+.venv\Scripts\activate
+python -m pip install -r requirements.txt
+.venv\Scripts\python.exe app.py
 ```
+
+> Si ves `ModuleNotFoundError: No module named 'flask'`, estás usando el Python
+> global. Ejecuta `run.bat`/`run.sh` o `.venv\Scripts\python.exe app.py`.
 
 ## 3. Ejecutar la aplicación
 
 ```bash
-python app.py
+# Linux/macOS
+./run.sh
+```
+
+```bat
+:: Windows
+run.bat
 ```
 
 Abre el navegador en:
@@ -55,7 +77,7 @@ Abre el navegador en:
 http://127.0.0.1:5000
 ```
 
-Si el puerto está ocupado, cambia `app.run(port=5000)` o usa otro puerto manualmente.
+Si el puerto está ocupado, cambia el puerto en `app.py`.
 
 ## 4. Funcionamiento básico
 
@@ -63,32 +85,46 @@ Si el puerto está ocupado, cambia `app.run(port=5000)` o usa otro puerto manual
 - Muestra estadísticas rápidas: cotizaciones totales, clientes y monto acumulado.
 - Atajos: nueva cotización, registrar cliente, registrar vendedor, ajustar marca.
 
-### 4.2 Configuración y marca (EMPRESA)
-- **Datos de la empresa:** nombre, NIT, dirección, ciudad, teléfono, correo, sitio web.
-- **Identity visual:**
-  - Logo de la empresa (PNG/JPG/WEBP).
-  - Marca de agua (ideal PNG transparente).
-  - Colores primario y acento.
-  - IVA por defecto, moneda, prefijo, validez en días.
-  - Textos por defecto: términos, forma de pago, tiempo de entrega, nota del pie.
-  - **Bienvenida:** texto introductorio que aparece debajo del cliente.
-- Para ver una vista previa de la marca, usa la columna lateral.
+### 4.2 Configuración, marca y empresas emisoras
+- La app permite guardar **varias empresas emisoras**.
+- En la parte superior de **Configuración y marca**:
+  - Pestañas para cambiar de empresa.
+  - Botón **+ Agregar empresa**.
+  - Botón **Marcar como predeterminada**.
+  - Botón **Eliminar empresa** (si hay más de una).
+- Cada empresa guarda:
+  - **Datos:** nombre, NIT, dirección, ciudad, teléfono, correo, sitio web.
+  - **Identidad visual:** logo, marca de agua, colores primario y acento.
+  - **Valores por defecto:** IVA, moneda, prefijo del consecutivo, validez.
+  - **Textos:** bienvenida, términos, forma de pago, entrega y nota del pie.
+- En el formulario de cotización se elige la **empresa que emite**.
+- Al eliminar una empresa, sus cotizaciones pasan a usar la predeterminada.
 
-### 4.3 Clientes
+### 4.3 Catálogo de productos
+- Menú **Productos**.
+- Campos: SKU/referencia, nombre, categoría, descripción, precio unitario, IVA
+  (según cotización o manual) y estado.
+- En cada ítem de la cotización hay un selector **Producto guardado** que llena
+  nombre, descripción, precio e IVA.
+- El SKU queda preparado para una futura integración con `Proyecto_Productos`.
+
+### 4.4 Clientes
 - Directorio de clientes con: nombre, tipo (jurídica o natural), documento, contacto, correo, teléfono, dirección, ciudad.
 - Autocompletado desde el formulario de cotización.
 
-### 4.4 Vendedores
+### 4.5 Vendedores
 - Directorio de asesores comerciales: nombre, cargo, correo, teléfono.
-- Seleccionan al crear cotización.
+- Se seleccionan al crear la cotización.
 
-### 4.5 Cotizaciones
+### 4.6 Cotizaciones
 
-#### 5.1 Nueva cotización (formulario)
-- **Datos de la cotización:** número automático, estado, moneda, fecha (por defecto hoy), vigencia, ubicación.
+#### 4.6.1 Nueva cotización (formulario)
+- **Datos de la cotización:** empresa emisora, número automático, estado, moneda,
+  fecha (por defecto hoy), vigencia y ubicación.
 - **Cliente:** selecciona un cliente registrado o escribe manualmente.
 - **Vendedor:** selecciona un vendedor registrado o escribe manualmente.
 - **Productos/servicios:**
+  - Producto guardado del catálogo (opcional) para autocompletar.
   - Imagen opcional.
   - Nombre del producto/servicio.
   - Descripción (opcional).
@@ -97,22 +133,27 @@ Si el puerto está ocupado, cambia `app.run(port=5000)` o usa otro puerto manual
   - Descuento (%) (opcional).
   - IVA: automático (global 19% o IVA personalizado) o manual por línea.
   - Total por línea calculado en tiempo real.
-- **Descuentos globales:** se aplica sobre el subtotal y el IVA se recalcula con IVA ponderado si hay tarifas mixtas.
+- **Transporte (exento):** casilla para activarlo, valor y detalle. Se suma al
+  total, no recibe descuento global y no genera IVA.
+- **Descuentos globales:** se aplican sobre el subtotal y el IVA se recalcula
+  con IVA ponderado si hay tarifas mixtas.
 - Exporta a PDF/Word con uno o varios clics.
 
-#### 5.2 Estados
+#### 4.6.2 Estados
 - Borrador, Enviada, Aprobada, Rechazada.
 
-#### 5.3 Vista previa
+#### 4.6.3 Vista previa
 - Muestra la cotización final en formato A4, sin exportar.
 
-### 4.6 Exportar
+### 4.7 Exportar
 - **PDF:** profesional con encabezado, logo/marca, título, cliente, vendedor, cuadro de productos, resumen, descripción de ítems, condiciones, firmas, pie de página y paginación.
 - **Word:** documento compatible con Word/LibreOffice/Google Docs, similar al PDF.
 
-### 4.7 Base de datos
+### 4.8 Base de datos
 - SQLite local en `data/cotizador.db`.
 - Esta versión incluye datos de prueba generados para que sepas cómo se llenan.
+- Migración automática: versiones anteriores con una sola empresa pasan a la
+  tabla `companies` sin perder logos, textos ni cotizaciones.
 - Backup recomendado: copia `data/cotizador.db` y `static/uploads/`.
 
 ## 5. Seguridad y buenas prácticas
@@ -132,8 +173,9 @@ Si el puerto está ocupado, cambia `app.run(port=5000)` o usa otro puerto manual
   - `controllers/`: rutas Flask.
   - `views/`: plantillas Jinja2.
 - Existen scripts opcionales:
-  - `scripts/ejemplo_prueba.py`: genera clientes, vendedor y cotización de prueba.
-  - `install.sh`, `install.bat`: instalación rápida.
+  - `scripts/ejemplo_prueba.py`: genera clientes, vendedor, empresas, productos y cotización de prueba.
+  - `install.sh`, `install.bat`: instalación rápida usando `.venv`.
+  - `run.sh`, `run.bat`: iniciar la app con el Python de `.venv`.
 - `README.md`: resumen del proyecto y características.
 - `INSTALL.md`: guía rápida de instalación.
 - `requirements.txt`: dependencias del proyecto.

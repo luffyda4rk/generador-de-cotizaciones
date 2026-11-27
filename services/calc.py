@@ -39,6 +39,7 @@ def compute(
     items: list[dict[str, Any]],
     global_discount: Any = 0,
     default_iva: Any = 19,
+    transport: Any = 0,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Calcula los valores de cada ítem y los totales de la cotización.
 
@@ -49,6 +50,8 @@ def compute(
     * IVA de línea = subtotal de línea x tarifa (global o manual).
     * El descuento global se aplica proporcionalmente sobre las bases y el
       IVA se recalcula usando la tarifa efectiva ponderada.
+    * El transporte es un valor adicional exento de IVA: no entra en la base
+      gravable ni recibe descuento global.
     """
     gd = to_decimal(global_discount)
     base_iva = to_decimal(default_iva, "19")
@@ -97,7 +100,8 @@ def compute(
     taxable_base = base_total - global_discount_amount
     effective_rate = (weighted_iva / base_total) if base_total else base_iva
     iva_total = taxable_base * effective_rate / Decimal("100")
-    total = taxable_base + iva_total
+    transport_amount = max(to_decimal(transport), Decimal("0"))
+    total = taxable_base + iva_total + transport_amount
 
     totals = {
         "gross": float(q2(gross_total)),
@@ -108,9 +112,11 @@ def compute(
         "taxable_base": float(q2(taxable_base)),
         "iva_rate": float(q2(effective_rate)),
         "iva_total": float(q2(iva_total)),
+        "transport": float(q2(transport_amount)),
         "total": float(q2(total)),
         "uniform_rate": len(rates_used) <= 1,
         "has_item_discounts": item_discounts > 0,
         "has_global_discount": global_discount_amount > 0,
+        "has_transport": transport_amount > 0,
     }
     return enriched, totals

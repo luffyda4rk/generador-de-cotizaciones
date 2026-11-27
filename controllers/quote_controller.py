@@ -18,6 +18,7 @@ from flask import (
 
 from models import client as client_model
 from models import company as company_model
+from models import product as product_model
 from models import quote as quote_model
 from models import seller as seller_model
 from services import brand, calc, files as file_service, presentation
@@ -55,12 +56,16 @@ def _blank_quote(company: dict) -> dict:
     if not seller:
         saved_sellers = seller_model.list_sellers()
         seller = saved_sellers[0] if saved_sellers else {}
-    number, _counter = quote_model.generate_number(company.get("quote_prefix") or "COT")
+    company_id = company.get("id")
+    number, _counter = quote_model.generate_number(
+        company.get("quote_prefix") or "COT", company_id=company_id
+    )
     return {
         "id": None,
         "number": number,
         "issue_date": today.isoformat(),
         "valid_until": (today + timedelta(days=validity)).isoformat(),
+        "company_id": company_id,
         "client_id": None,
         "seller_id": seller.get("id"),
         "client_type": "juridica",
@@ -79,6 +84,9 @@ def _blank_quote(company: dict) -> dict:
         "currency": company.get("currency") or "COP",
         "iva_rate": company.get("default_iva") or 19,
         "global_discount": 0,
+        "transport_included": 0,
+        "transport_amount": 0,
+        "transport_note": "",
         "notes": "",
         "terms": company.get("default_terms") or "",
         "payment_terms": company.get("default_payment_terms") or "",
@@ -88,12 +96,16 @@ def _blank_quote(company: dict) -> dict:
     }
 
 
-def _quote_for_form(quote: dict) -> dict:
+def _quote_for_form(quote: dict, company: dict) -> dict:
     """Normaliza la cotización para el formulario (incluye estado de la fecha)."""
     today = date.today()
     quote = dict(quote)
     quote["items"] = quote.get("items", [])
     quote["use_today"] = quote.get("issue_date") == today.isoformat()
+    quote.setdefault("company_id", company.get("id"))
+    quote.setdefault("transport_included", 0)
+    quote.setdefault("transport_amount", 0)
+    quote.setdefault("transport_note", "")
     return quote
 
 
@@ -136,6 +148,7 @@ def _parse_items(form, upload_files) -> tuple[list[dict], list[str]]:
 
         items.append(
             {
+                "product_id": form.get(f"item_product_id_{uid}", type=int) or None,
                 "image_path": image_path,
                 "name": name,
                 "description": (form.get(f"item_description_{uid}") or "").strip(),
@@ -212,6 +225,8 @@ def new():
         quote=quote,
         clients=_clients(),
         sellers=seller_model.list_sellers(),
+        companies=company_model.list_companies(),
+        products=product_model.list_products(active_only=True),
         is_new=True,
         company=company,
     )
@@ -222,12 +237,14 @@ def edit(quote_id: int):
     quote = quote_model.get_quote(quote_id)
     if quote is None:
         abort(404)
-    company = company_model.get_company()
+    company = company_model.get_company(quote.get("company_id"))
     return render_template(
         "quotes/form.html",
-        quote=_quote_for_form(quote),
+        quote=_quote_for_form(quote, company),
         clients=_clients(),
         sellers=seller_model.list_sellers(),
+        companies=company_model.list_companies(),
+        products=product_model.list_products(active_only=True),
         is_new=False,
         company=company,
     )
@@ -245,7 +262,10 @@ def _clients() -> list[dict]:
 @bp.post("/guardar")
 @bp.post("/<int:quote_id>/guardar")
 def save(quote_id: int | None = None):
-    company = company_model.get_company()
+    form = request.form
+    company_id = form.get("company_id", type=int) or company_model.get_default_company_id()
+    company = company_model.get_company(company_id)
+    company_id = company.get("id")
     is_new = quote_id is None
     existing = None
     if not is_new:
@@ -253,7 +273,6 @@ def save(quote_id: int | None = None):
         if existing is None:
             abort(404)
 
-    form = request.form
     warnings: list[str] = []
 
     client_name = (form.get("client_name") or "").strip()
@@ -286,9 +305,14 @@ def save(quote_id: int | None = None):
 
     iva_rate = _clamp(_number(form.get("iva_rate"), company.get("default_iva") or 19), 0, 100)
     global_discount = _clamp(_number(form.get("global_discount")), 0, 100)
+    transport_included = 1 if form.get("transport_included") in {"on", "1", "true"} else 0
+    transport_amount = (
+        max(_number(form.get("transport_amount")), 0) if transport_included else 0
+    )
+    transport_note = (form.get("transport_note") or "").strip()
 
     prefix = company.get("quote_prefix") or "COT"
-    auto_number, counter = quote_model.generate_number(prefix)
+    auto_number, counter = quote_model.generate_number(prefix, company_id=company_id)
     provided_number = (form.get("number") or "").strip()
     number = provided_number or auto_number
 
@@ -337,7 +361,7 @@ def save(quote_id: int | None = None):
         elif client:
             client_type = (client.get("client_type") or client_type).lower() or "juridica"
 
-    enriched, totals = calc.compute(items, global_discount, iva_rate)
+    enriched, totals = calc.compute(items, global_discount, iva_rate, transport_amount)
     for item in enriched:
         item["iva_rate"] = item.get("iva_rate_effective")
 
@@ -349,6 +373,7 @@ def save(quote_id: int | None = None):
         "number": number,
         "issue_date": issue_date.isoformat(),
         "valid_until": valid_until.isoformat(),
+        "company_id": company_id,
         "client_id": client_id,
         "seller_id": seller_id,
         "client_type": client_type,
@@ -367,6 +392,9 @@ def save(quote_id: int | None = None):
         "currency": currency,
         "iva_rate": iva_rate,
         "global_discount": global_discount,
+        "transport_included": transport_included,
+        "transport_amount": totals["transport"],
+        "transport_note": transport_note,
         "notes": (form.get("notes") or "").strip(),
         "terms": (form.get("terms") or "").strip(),
         "payment_terms": (form.get("payment_terms") or "").strip(),
@@ -382,7 +410,7 @@ def save(quote_id: int | None = None):
 
     if is_new:
         quote_id = quote_model.create_quote(data, enriched)
-        quote_model.bump_counter(counter + 1)
+        quote_model.bump_counter(counter + 1, company_id)
         flash(f"Cotización {number} creada correctamente.", "success")
     else:
         quote_model.update_quote(quote_id, data, enriched)
@@ -415,7 +443,7 @@ def preview(quote_id: int):
     quote = quote_model.get_quote(quote_id)
     if quote is None:
         abort(404)
-    company = company_model.get_company()
+    company = company_model.get_company(quote.get("company_id"))
     data = presentation.build_document(quote, company)
 
     for item, source in zip(data["items"], quote.get("items", [])):
@@ -443,7 +471,7 @@ def pdf(quote_id: int):
     quote = quote_model.get_quote(quote_id)
     if quote is None:
         abort(404)
-    company = company_model.get_company()
+    company = company_model.get_company(quote.get("company_id"))
     buffer = build_pdf(quote, company)
     inline = request.args.get("inline") in {"1", "true"}
     return send_file(
@@ -460,7 +488,7 @@ def docx(quote_id: int):
     quote = quote_model.get_quote(quote_id)
     if quote is None:
         abort(404)
-    company = company_model.get_company()
+    company = company_model.get_company(quote.get("company_id"))
     buffer = build_docx(quote, company)
     return send_file(
         buffer,

@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+
+{% block title %}Productos{% endblock %}
+{% block page_title %}Catálogo de productos{% endblock %}
+{% block page_subtitle %}Guarda productos y servicios para seleccionarlos al crear una cotización.{% endblock %}
+
+{% block actions %}
+  <a class="btn btn-primary" href="{{ url_for('products.new') }}">{{ icon('plus', 17) }} Nuevo producto</a>
+{% endblock %}
+
+{% block content %}
+  <section class="card">
+    <div class="list-toolbar">
+      <form class="filters" method="get" action="{{ url_for('products.index') }}">
+        <div class="search-field">
+          {{ icon('search', 17) }}
+          <input type="search" name="q" value="{{ query }}" placeholder="Buscar por nombre, SKU, categoría…">
+        </div>
+        <button class="btn btn-ghost btn-small" type="submit">Buscar</button>
+        {% if query %}
+          <a class="btn btn-link btn-small" href="{{ url_for('products.index') }}">Limpiar</a>
+        {% endif %}
+      </form>
+      <span class="list-count">{{ products|length }} producto{{ '' if products|length == 1 else 's' }}</span>
+    </div>
+
+    {% if products %}
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Producto</th>
+              <th>SKU</th>
+              <th>Categoría</th>
+              <th class="right">Precio unitario</th>
+              <th>IVA</th>
+              <th>Estado</th>
+              <th class="right">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in products %}
+              <tr>
+                <td>
+                  <span class="cell-strong">{{ p.name }}</span>
+                  {% if p.description %}<small class="cell-muted">{{ p.description[:90] }}{% if p.description|length > 90 %}…{% endif %}</small>{% endif %}
+                </td>
+                <td>{{ p.sku or '—' }}</td>
+                <td>{{ p.category or '—' }}</td>
+                <td class="right cell-strong">{{ p.unit_price|money }}</td>
+                <td>{{ 'Manual ' ~ (p.iva_rate|porcentaje) if p.iva_mode == 'manual' and p.iva_rate is not none else 'Según cotización' }}</td>
+                <td>
+                  <span class="badge {{ 'badge-aprobada' if p.is_active else 'badge-rechazada' }}">{{ 'Activo' if p.is_active else 'Inactivo' }}</span>
+                </td>
+                <td>
+                  <div class="row-actions">
+                    <a class="btn-icon" href="{{ url_for('products.edit', product_id=p.id) }}" title="Editar">{{ icon('pencil', 15) }}</a>
+                    <form method="post" action="{{ url_for('products.delete', product_id=p.id) }}" data-confirm="¿Eliminar {{ p.name }} del catálogo? Las cotizaciones existentes conservarán sus datos.">
+                      <button class="btn-icon btn-icon-danger" type="submit" title="Eliminar">{{ icon('trash', 15) }}</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <span class="empty-icon">{{ icon('box', 26) }}</span>
+        <h4>{{ 'Sin resultados' if query else 'Tu catálogo está vacío' }}</h4>
+        <p>{{ 'Prueba con otro término de búsqueda.' if query else 'Guarda productos y servicios para no volver a escribir sus datos en cada cotización.' }}</p>
+        {% if query %}
+          <a class="btn btn-ghost" href="{{ url_for('products.index') }}">Limpiar búsqueda</a>
+        {% else %}
+          <a class="btn btn-primary" href="{{ url_for('products.new') }}">{{ icon('plus', 16) }} Nuevo producto</a>
+        {% endif %}
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}
